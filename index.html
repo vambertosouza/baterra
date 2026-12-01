@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baterra: a jornada de uma bateria</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect x='24' y='18' width='72' height='96' rx='18' fill='none' stroke='%231f2a24' stroke-width='11'/%3E%3Crect x='46' y='4' width='28' height='12' rx='4' fill='%231f2a24'/%3E%3Ccircle cx='60' cy='68' r='17' fill='%23f2b134'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg:#faf7f1; --surface:#ffffff; --line:#e2dbcd; --ink:#1f2a24; --ink2:#4f5a54; --accent:#b04d29; --accent-ink:#ffffff; --accent-bg:rgba(176,77,41,.09);
+  --li:#257de0; --ni:#f47230; --co:#00b894; --mn:#f2a600; --gr:#ee7fac; --ot:#b8bfca;
+  --ok:#2e6f56; --ok-bg:#e4f0ea; --warn:#8a6410; --warn-bg:#fbf0d6; --bad:#b91c1c; --bad-bg:#fde8e7;
+  --banner:#fff3d6; --banner-ink:#5c3d00;
+}
+@media (prefers-color-scheme: dark) { :root {
+  color-scheme: dark;
+  --bg:#141a17; --surface:#1f2a24; --line:#34423a; --ink:#f4efe6; --ink2:#b9c2bb; --accent:#e0764a; --accent-ink:#1f2a24; --accent-bg:rgba(224,118,74,.14);
+  --li:#338ced; --ni:#e76624; --co:#00a888; --mn:#d28e05; --gr:#e24d8b; --ot:#566070;
+  --ok:#5fd16f; --ok-bg:#16301b; --warn:#f2c14e; --warn-bg:#3a2e10; --bad:#ff8a84; --bad-bg:#3b1a19;
+  --banner:#3a2e10; --banner-ink:#f2d58a;
+} }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.wrap { max-width:980px; margin:0 auto; padding:16px 16px 56px; }
+.banner { background:var(--banner); color:var(--banner-ink); border-radius:10px; padding:10px 14px; font-size:14px; margin-bottom:16px; }
+h1, .card h2 { font-family:Sora,system-ui,sans-serif; font-weight:500; letter-spacing:-.01em; }
+.brand { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
+.brand .wm { font:500 28px/1 Sora,system-ui,sans-serif; letter-spacing:-.03em; color:var(--ink); } .brand .wm span { color:var(--accent); }
+.brand .tag { color:var(--ink2); font-size:14px; margin-left:4px; } @media (max-width:520px){ .brand .tag { display:none; } }
+.brand .b-body { stroke:var(--ink); } .brand .b-nub { fill:var(--ink); } .brand .b-soil { fill:var(--accent); }
+h1 { font-size:26px; line-height:1.2; margin:0 0 6px; }
+.lead { color:var(--ink2); margin:0 0 16px; max-width:70ch; }
+.tabs { display:inline-flex; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:16px; }
+.tabs button { border:0; background:none; color:var(--ink2); padding:8px 16px; border-radius:8px; font:inherit; cursor:pointer; }
+.tabs button[aria-selected="true"] { background:var(--accent); color:var(--accent-ink); font-weight:600; }
+.steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; padding:0; list-style:none; }
+.steps button { border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; font:inherit; font-size:14px; cursor:pointer; }
+.steps button[aria-current="step"] { border-color:var(--accent); color:var(--ink); font-weight:600; box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent); }
+.steps button[disabled] { opacity:.45; cursor:not-allowed; }
+.steps .done::before { content:"✓ "; color:var(--ok); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; }
+.card h2 { margin:0 0 4px; font-size:21px; }
+.sub { color:var(--ink2); margin:0 0 16px; max-width:68ch; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+.bat { border:1px solid var(--line); border-radius:12px; padding:14px; }
+.bat h3 { margin:0; font-size:16px; } .bat .m { color:var(--ink2); font-size:14px; }
+.chip { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--ink); margin:6px 0; }
+.gauge { height:22px; background:var(--line); border-radius:6px; position:relative; overflow:hidden; margin:8px 0 2px; }
+.gauge i { position:absolute; inset:0 auto 0 0; border-radius:6px 0 0 6px; }
+.gauge b { position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--ink); }
+.lbl { font-size:13px; color:var(--ink2); }
+input[type=range] { width:100%; accent-color:var(--accent); }
+input[type=number] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); width:130px; }
+.btn { background:var(--accent); color:var(--accent-ink); border:0; border-radius:10px; padding:11px 20px; font:inherit; font-weight:600; cursor:pointer; margin-top:16px; }
+.btn.sec { background:none; color:var(--ink); border:1px solid var(--line); margin-left:8px; }
+.btn[disabled] { opacity:.45; cursor:not-allowed; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:620px) { .cols { grid-template-columns:1fr; } }
+.col { border:1px dashed var(--line); border-radius:12px; padding:12px; min-height:130px; }
+.col h3 { margin:0 0 2px; font-size:16px; } .col p { margin:0 0 8px; color:var(--ink2); font-size:14px; }
+.pill { display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin-top:8px; font-size:14px; }
+.note { border-radius:10px; padding:10px 12px; margin-top:12px; font-size:14px; }
+.note.ok { background:var(--ok-bg); color:var(--ok); } .note.warn { background:var(--warn-bg); color:var(--warn); } .note.bad { background:var(--bad-bg); color:var(--bad); }
+.stack { display:flex; height:34px; border-radius:8px; overflow:hidden; gap:2px; margin:10px 0 14px; }
+.stack div { min-width:2px; }
+.row { display:grid; grid-template-columns:14px 1fr auto auto; gap:10px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); font-size:15px; }
+.row .dot { width:12px; height:12px; border-radius:3px; align-self:center; }
+.row small { display:block; color:var(--ink2); font-size:13px; }
+.row .n { font-variant-numeric:tabular-nums; text-align:right; }
+.big { font-size:34px; font-weight:700; line-height:1.1; }
+.metal { display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; flex-wrap:wrap; }
+.metal button { border:1px solid var(--accent); background:none; color:var(--ink); border-radius:8px; padding:6px 12px; font:inherit; cursor:pointer; }
+.metal button[disabled] { opacity:.4; cursor:not-allowed; border-color:var(--line); }
+.chk { display:grid; grid-template-columns:28px 1fr; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+.chk .ic { font-size:18px; line-height:1.3; } .chk b { display:block; } .chk span { color:var(--ink2); font-size:14px; display:block; }
+.chk .ic { display:inline; } .chk .tag { display:inline; }
+.tag { font-size:12px; font-weight:700; padding:1px 7px; border-radius:6px; margin-left:6px; }
+.tag.OK { background:var(--ok-bg); color:var(--ok); } .tag.ALERTA { background:var(--warn-bg); color:var(--warn); } .tag.PENDENTE { background:var(--bad-bg); color:var(--bad); }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--ink2); font-weight:600; } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+code { font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+.sec-t { margin:22px 0 8px; font-size:17px; }
+details { margin-top:22px; } summary { cursor:pointer; font-weight:600; }
+dl { margin:10px 0 0; } dt { font-weight:600; margin-top:10px; } dd { margin:2px 0 0; color:var(--ink2); }
+.foot { color:var(--ink2); font-size:13px; margin-top:26px; }
+.hide { display:none; }
+
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:12px 0 4px; }
+.fact { border:1px solid var(--line); border-radius:12px; padding:12px; } .fact b { display:block; font-size:22px; line-height:1.2; } .fact span { color:var(--ink2); font-size:14px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.chips button { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; cursor:pointer; }
+.chips button[aria-pressed="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 14%,transparent); font-weight:600; }
+.ctrl { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:10px 0; } .ctrl label { font-size:14px; color:var(--ink2); display:block; }
+select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); max-width:100%; }
+svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--ink); font:12px system-ui,sans-serif; } svg.fig .m { fill:var(--ink2); }
+.legend { display:grid; grid-template-columns:28px 1fr; gap:6px 10px; margin:10px 0; font-size:14px; } .legend .num { width:22px; height:22px; border-radius:50%; background:var(--ink); color:var(--surface); font-size:12px; display:grid; place-items:center; font-weight:700; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:700px) { .two { grid-template-columns:1fr; } }
+.src { font-size:13px; color:var(--ink2); } .src a { color:var(--accent); }
+.sechead { margin:26px 0 6px; font-size:19px; } .sechead:first-child { margin-top:0; }
+
+.tabs { max-width:100%; flex-wrap:wrap; }
+.appgrid { display:grid; grid-template-columns:380px 1fr; gap:22px; align-items:start; } @media (max-width:880px) { .appgrid { grid-template-columns:1fr; } } .appgrid > * { min-width:0; }
+.phone { width:360px; max-width:100%; height:700px; margin:0 auto; border:10px solid var(--ink); border-radius:38px; background:var(--bg); overflow:hidden; display:flex; flex-direction:column; }
+@media (max-width:420px) { .phone { height:640px; border-width:6px; border-radius:26px; } }
+.phone .top { padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.phone .top b { font-size:15px; } .phone .top .tg { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--warn-bg); color:var(--warn); }
+.phone .body { flex:1; overflow:auto; padding:12px; } .phone .body .box { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+.phone .body h3 { margin:0 0 4px; font-size:16px; } .phone .body .btn { margin-top:10px; padding:9px 14px; width:100%; } .phone .body .btn.sec { margin-left:0; }
+.phone nav { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line); background:var(--surface); }
+.phone nav button { border:0; background:none; padding:11px 4px; font:inherit; font-size:13px; color:var(--ink2); cursor:pointer; }
+.phone nav button[aria-current="page"] { color:var(--accent); font-weight:700; box-shadow:inset 0 2px 0 var(--accent); }
+.phone .ev { border-left:3px solid var(--line); padding:2px 0 8px 10px; margin-left:4px; font-size:13px; } .phone .ev b { display:block; font-size:14px; } .phone .ev code { color:var(--ink2); }
+.phone input[type=number] { width:100%; margin:4px 0; }
+.mk { display:inline-block; vertical-align:middle; }
+.opt { display:flex; gap:8px; align-items:flex-start; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; } .opt:last-child { border-bottom:0; }
+.panel label.r { display:block; font-size:14px; margin:4px 0; } .panel .fld { margin:12px 0; } .panel .fld > b { display:block; font-size:14px; }
+.panel ul { margin:6px 0 0; padding-left:18px; color:var(--ink2); font-size:14px; } .panel li { margin:4px 0; }
+
+.crow.now { background:var(--accent-bg); border-radius:8px; padding-left:6px; } .crow.warn b:first-child { color:var(--warn); }
+.tb { width:100%; border-collapse:collapse; font-size:14px; } .tb th, .tb td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); } .tb th { font-size:12px; color:var(--ink2); }
+#ciclo .ev { border-left:3px solid var(--line); padding:2px 0 8px 10px; margin-left:4px; font-size:13px; } #ciclo .ev b { display:block; font-size:14px; }
+#ciclo .card { margin-bottom:16px; } #c-main .btn { margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><svg width="40" height="40" viewBox="0 0 120 120" role="img" aria-label="Baterra"><path class="b-soil" d="M30 74 Q60 54 90 70 V104 Q90 110 84 110 H36 Q30 110 30 104 Z"/><circle cx="60" cy="42" r="9" fill="#f2b134"/><rect class="b-body" x="26" y="16" width="68" height="98" rx="18" fill="none" stroke-width="8"/><rect class="b-nub" x="48" y="6" width="24" height="10" rx="4"/></svg><span class="wm">ba<span>terra</span></span><span class="tag">a bateria que volta à terra</span></div>
+  <div class="banner" role="note"><b>Demonstração com dados fictícios.</b> Os pesos, percentuais dos metais e fatores de carbono são exemplos para mostrar o funcionamento. Nada aqui é certificação nem prova legal.</div>
+  <h1>A jornada de uma bateria</h1>
+  <p class="lead">Do dia em que o carro elétrico é comprado até a reciclagem: entenda o que é a bateria, por que ela vira um problema (e uma oportunidade) e depois simule o caminho dela, passo a passo.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-intro" aria-selected="true">Introdução</button>
+    <button role="tab" id="t-simples" aria-selected="false">Simulação</button>
+    <button role="tab" id="t-app" aria-selected="false">App do dono</button>
+    <button role="tab" id="t-ciclo" aria-selected="false">Ciclo fechado</button>
+    <button role="tab" id="t-tecnico" aria-selected="false">Visão técnica</button>
+  </div>
+
+  <div id="intro" class="card"></div>
+  <div id="simples" class="hide">
+    <ol class="steps" id="steps"></ol>
+    <div class="card" id="stage"></div>
+  </div>
+  <div id="app" class="hide"></div>
+  <div id="ciclo" class="hide"></div>
+  <div id="tecnico" class="hide"></div>
+
+  <details>
+    <summary>Glossário: o que significam estas palavras</summary>
+    <dl>
+      <dt>Saúde da bateria (SoH)</dt><dd>Quanto da capacidade original ela ainda segura. 100% é como nova; 55% segura pouco mais da metade.</dd>
+      <dt>Segunda vida</dt><dd>Usar uma bateria que já não serve ao carro para tarefas mais leves, como guardar energia solar em uma loja.</dd>
+      <dt>Reciclagem e “pó preto” (massa negra)</dt><dd>Ao triturar baterias, sobra um pó escuro que concentra os metais valiosos. É dele que se recupera lítio, níquel, cobalto e manganês.</dd>
+      <dt>LFP e NMC</dt><dd>Dois tipos de bateria. LFP não leva níquel nem cobalto. NMC leva níquel, manganês e cobalto.</dd>
+      <dt>MTR e CDF</dt><dd>MTR é o manifesto, o papel que acompanha o material e registra o peso. CDF é o comprovante de que ele foi destinado e reciclado.</dd>
+      <dt>Carbono evitado (CO₂e)</dt><dd>Emissão que se deixa de gerar ao recuperar um metal em vez de extraí-lo novo. Aqui é um número de exemplo.</dd>
+      <dt>Dupla contagem</dt><dd>Reivindicar duas vezes o mesmo benefício. O sistema bloqueia: cada quilo de metal só pode valer uma vez.</dd>
+      <dt>Registro encadeado (hash)</dt><dd>Cada anotação guarda uma “impressão digital” da anterior. Se alguém mexer em um registro antigo, a corrente quebra e o sistema mostra onde.</dd>
+    </dl>
+  </details>
+  <p class="foot">As contas seguem as mesmas regras do banco de dados do projeto IGT-BUM. Os percentuais por tipo de bateria e os fatores de carbono são premissas ilustrativas, a serem trocadas por dados medidos em um piloto real.</p>
+</div>
+<script src="jornada_core.js"></script>
+<script>
+(function () {
+  const J = window.Jornada;
+  const NOMES = { Li: 'Lítio', Ni: 'Níquel', Co: 'Cobalto', Mn: 'Manganês', grafite: 'Grafite', OUTROS: 'Outros materiais' };
+  const PARA = { Li: 'o metal que faz a bateria carregar e descarregar', Ni: 'dá energia e durabilidade às baterias NMC', Co: 'estabiliza as baterias NMC', Mn: 'ajuda a estabilidade e reduz custo', grafite: 'o material do lado negativo da bateria', OUTROS: 'o restante do pó preto, sem metal valioso identificado' };
+  const COR = { Li: 'var(--li)', Ni: 'var(--ni)', Co: 'var(--co)', Mn: 'var(--mn)', grafite: 'var(--gr)', OUTROS: 'var(--ot)' };
+  const TIPO = { LFP: 'Tipo LFP: mais simples, sem níquel e sem cobalto.', NMC: 'Tipo NMC: leva níquel, manganês e cobalto.' };
+  const STEPS = ['1 · As baterias', '2 · Para onde vão', '3 · A reciclagem pesa', '4 · O que tem dentro', '5 · Carbono evitado', '6 · Está em ordem?'];
+  const fmt = (n, d = 1) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+  const $ = id => document.getElementById(id);
+
+  async function sha(t) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  let S, view = 0, aba = 'simples', msg = '', adulterado = null, verifMsg = null;
+  function novo() {
+    return { step: 0, params: { ...J.PARAMS }, cdf: true, mtrKg: null, mtr: null, bal: null, certs: [], cadeia: [], seq: 0,
+      packs: [
+        { id: 'A', nome: 'Bateria A', modelo: 'Carro elétrico popular', quimica: 'LFP', massa: 400, soh: 55 },
+        { id: 'B', nome: 'Bateria B', modelo: 'SUV elétrico', quimica: 'NMC', massa: 500, soh: 60 },
+        { id: 'C', nome: 'Bateria C', modelo: 'Furgão de entrega', quimica: 'NMC', massa: 300, soh: 90 } ] };
+  }
+  const destino = p => J.triagem(p.soh, S.params.soh_min_segunda_vida);
+  const recic = () => S.packs.filter(p => destino(p) === 'RECICLAGEM');
+  const kgRecic = () => recic().reduce((a, p) => a + p.massa, 0);
+  const ev = (tipo, reg, dados) => J.anexar(S.cadeia, sha, tipo, reg, dados);
+
+  // ---------- Visão simples ----------
+  function drawSteps() {
+    $('steps').innerHTML = STEPS.map((n, i) => `<li><button data-v="${i}" ${i > S.step ? 'disabled' : ''} ${i === view ? 'aria-current="step"' : ''} class="${i < S.step ? 'done' : ''}">${n}</button></li>`).join('');
+    $('steps').querySelectorAll('button').forEach(b => b.onclick = () => { view = +b.dataset.v; msg = ''; stage(); });
+  }
+  const gauge = p => { const lim = S.params.soh_min_segunda_vida; const ok = p.soh >= lim;
+    return `<div class="gauge" role="img" aria-label="Saúde ${p.soh}%"><i style="width:${p.soh}%;background:${ok ? 'var(--co)' : 'var(--ni)'}"></i><b style="left:${lim}%"></b></div>
+    <div class="lbl">Saúde: <b>${p.soh}%</b> · linha preta = limite de ${lim}%</div>`; };
+  const cur = () => view === S.step;
+  const nav = (rotulo, extra = '') => cur() ? `<button class="btn" id="go" ${extra}>${rotulo}</button>` : `<p class="lbl">Você está revendo um passo já concluído.</p>`;
+
+  function stage() {
+    drawSteps();
+    const el = $('stage');
+    const pk = S.packs;
+    if (view === 0) {
+      el.innerHTML = `<h2>1 · Conheça as baterias</h2><p class="sub">Três baterias acabaram de sair de carros elétricos. A “saúde” diz quanto da capacidade original ainda resta. ${cur() ? 'Mexa nos controles para ver o que muda adiante.' : ''}</p>
+      <div class="grid">${pk.map(p => `<div class="bat"><h3>${p.nome} · ${p.massa} kg</h3><div class="m">${p.modelo}</div><span class="chip">${p.quimica}</span> <span class="lbl">${TIPO[p.quimica]}</span>
+        <div><label class="lbl" for="mod-${p.id}">Modelo</label><br><select id="mod-${p.id}" data-id="${p.id}" ${cur() ? '' : 'disabled'}><option value="">Exemplo genérico</option>${J.MODELOS.map(m => `<option value="${m.id}" ${p.mid === m.id ? 'selected' : ''}>${m.nome} · ${fmt(m.kwh)} kWh</option>`).join('')}</select>
+        ${p.mid ? `<div class="lbl">Pacote estimado em ${p.massa} kg (${fmt(J.MODELOS.find(m => m.id === p.mid).kwh)} kWh ÷ ${J.MODELOS.find(m => m.id === p.mid).dens} Wh/kg). Estimativa, não é peso medido.</div>` : ''}</div>
+        <div id="g-${p.id}">${gauge(p)}</div>
+        <input type="range" min="0" max="100" value="${p.soh}" data-id="${p.id}" aria-label="Saúde da ${p.nome}" ${cur() ? '' : 'disabled'}></div>`).join('')}</div>
+      ${nav('Retirar do carro e registrar')}`;
+      el.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { const p = S.packs.find(x => x.id === r.dataset.id); p.soh = +r.value; $('g-' + p.id).innerHTML = gauge(p); });
+      el.querySelectorAll('select[data-id]').forEach(sel => sel.onchange = () => { const p = S.packs.find(x => x.id === sel.dataset.id), m = J.MODELOS.find(x => x.id === sel.value);
+        if (m) { p.mid = m.id; p.quimica = m.quimica; p.massa = J.massaEstimada(m); p.modelo = m.nome; } else { const o = novo().packs.find(x => x.id === p.id); p.mid = null; p.quimica = o.quimica; p.massa = o.massa; p.modelo = o.modelo; }
+        stage(); });
+      if ($('go')) $('go').onclick = async () => { for (const p of S.packs) await ev('RETIRADA', 'BAT-' + p.id, { quimica: p.quimica, massa_kg: p.massa, soh_pct: p.soh }); S.step = view = 1; stage(); };
+    } else if (view === 1) {
+      el.innerHTML = `<h2>2 · Para onde cada bateria vai?</h2><p class="sub">Regra simples: bateria com saúde <b>igual ou acima do limite</b> ganha uma segunda vida; abaixo dele, vai para reciclagem. O limite é uma regra que pode mudar quando a lei for regulamentada.</p>
+      <label class="lbl" for="lim">Limite de saúde para segunda vida: <b id="limv">${S.params.soh_min_segunda_vida}%</b></label>
+      <input type="range" id="lim" min="30" max="95" value="${S.params.soh_min_segunda_vida}" ${cur() ? '' : 'disabled'}>
+      <div class="cols" style="margin-top:12px"><div class="col"><h3>♻️ Segunda vida</h3><p>Ainda serve: por exemplo, guardar energia solar em uma loja.</p><div id="c-sv"></div></div>
+      <div class="col"><h3>🏭 Reciclagem</h3><p>Já não rende: vira matéria-prima de novas baterias.</p><div id="c-rc"></div></div></div><div id="aviso"></div>${nav('Confirmar destinos')}`;
+      const live = () => { $('limv').textContent = S.params.soh_min_segunda_vida + '%';
+        const pill = p => `<div class="pill"><span>${p.nome} · ${p.quimica} · ${p.massa} kg</span><b>${p.soh}%</b></div>`;
+        $('c-sv').innerHTML = pk.filter(p => destino(p) === 'SEGUNDA_VIDA').map(pill).join('') || '<span class="lbl">Nenhuma</span>';
+        $('c-rc').innerHTML = recic().map(pill).join('') || '<span class="lbl">Nenhuma</span>';
+        $('aviso').innerHTML = recic().length ? '' : '<div class="note warn">Nenhuma bateria foi para reciclagem. Aumente o limite para continuar.</div>';
+        if ($('go')) $('go').disabled = !recic().length; };
+      $('lim').oninput = e => { S.params.soh_min_segunda_vida = +e.target.value; live(); }; live();
+      if ($('go')) $('go').onclick = async () => { for (const p of S.packs) await ev('DESTINO', 'BAT-' + p.id, { destino: destino(p), limite: S.params.soh_min_segunda_vida, soh_pct: p.soh }); S.mtrKg = kgRecic(); S.step = view = 2; stage(); };
+    } else if (view === 2) {
+      const r = recic();
+      el.innerHTML = `<h2>3 · A recicladora recebe e pesa</h2><p class="sub">As baterias para reciclagem chegam à recicladora, que emite o <b>manifesto (MTR)</b>: o papel com o peso do material. O sistema confere se esse peso bate com o das baterias registradas.</p>
+      <p>Baterias recebidas: ${r.map(p => `<b>${p.nome}</b> (${p.massa} kg)`).join(' + ')} = <b>${fmt(kgRecic())} kg</b> registrados.</p>
+      <label class="lbl" for="mtr">Peso escrito no manifesto (kg)</label><br>
+      <input type="number" id="mtr" min="1" step="1" value="${S.mtr ? S.mtr.kg : S.mtrKg}" ${cur() ? '' : 'disabled'}>
+      <p><label><input type="checkbox" id="cdf" ${S.cdf ? 'checked' : ''} ${cur() ? '' : 'disabled'}> A recicladora já emitiu o comprovante de destinação (CDF)</label></p>
+      <div id="aviso"></div>${nav('Emitir o manifesto')}`;
+      const live = () => { const d = Math.abs(kgRecic() - S.mtrKg) / S.mtrKg * 100 > S.params.tolerancia_massa_mtr_pct;
+        $('aviso').innerHTML = d ? `<div class="note warn">⚠ O peso do manifesto (${fmt(S.mtrKg)} kg) difere do das baterias (${fmt(kgRecic())} kg) em mais de ${S.params.tolerancia_massa_mtr_pct}%. Pode seguir, mas o dossiê vai marcar um alerta.</div>` : '<div class="note ok">✓ Peso do manifesto compatível com o das baterias.</div>';
+        if ($('go')) $('go').disabled = !(S.mtrKg > 0); };
+      $('mtr').oninput = e => { S.mtrKg = +e.target.value; live(); }; $('cdf').onchange = e => { S.cdf = e.target.checked; };
+      live();
+      if ($('go')) $('go').onclick = async () => { S.mtr = { kg: S.mtrKg, cdf: S.cdf }; await ev('MTR', 'MTR-SINT-001', { massa_kg: S.mtrKg, cdf: S.cdf ? 'CDF-SINT-001' : null }); S.step = view = 3; stage(); };
+    } else if (view === 3) {
+      el.innerHTML = `<h2>4 · O que tem dentro?</h2><p class="sub">O manifesto só diz o <b>peso</b>. Para virar informação útil, o sistema “traduz” esse peso em quilos de cada metal, usando o tipo de cada bateria (LFP ou NMC). Depois de calculado, o resultado fica travado: se algo estiver errado, o caminho é abrir um lote novo.</p>
+      ${S.bal ? balancoHTML() : '<p class="lbl">Clique para calcular o conteúdo do lote.</p>'}${S.bal ? '' : nav('Descobrir o que tem dentro')}
+      ${S.bal && cur() ? '<button class="btn" id="go">Seguir para o carbono evitado</button>' : ''}`;
+      if ($('go')) $('go').onclick = async () => {
+        if (!S.bal) { S.bal = J.balanco(recic().map(p => ({ quimica: p.quimica, massa: p.massa })), S.mtr.kg, S.params);
+          await ev('BALANCO', 'LOTE-SINT-001', S.bal.elementos); stage(); }
+        else { S.step = view = 4; stage(); } };
+    } else if (view === 4) {
+      el.innerHTML = certHTML(); wireCert();
+    } else {
+      el.innerHTML = dossieHTML();
+      $('again') && ($('again').onclick = () => { S = novo(); view = 0; adulterado = null; verifMsg = null; stage(); });
+    }
+  }
+  function balancoHTML() {
+    const b = S.bal, tot = b.negra, tipos = [...new Set(recic().map(p => p.quimica))];
+    const nota = tipos.length > 1 ? 'Repare: a bateria LFP não tem níquel nem cobalto, então só o tipo NMC contribui com eles.' : (tipos[0] === 'LFP' ? 'Este lote só tem baterias LFP: por isso não há níquel, cobalto nem manganês.' : '');
+    const util = ['Li', 'Ni', 'Co', 'Mn', 'grafite'].reduce((a, k) => a + b.elementos[k], 0);
+    return `<p>Das baterias que vieram (${fmt(b.mtrKg)} kg no manifesto), o pó preto estimado pesa <b>${fmt(tot)} kg</b>. Dentro dele:</p>
+    <div class="stack" role="img" aria-label="Composição do pó preto">${Object.keys(NOMES).map(k => `<div style="flex:${Math.max(b.elementos[k], 0.001)};background:${COR[k]}" title="${NOMES[k]}"></div>`).join('')}</div>
+    ${Object.keys(NOMES).map(k => `<div class="row"><span class="dot" style="background:${COR[k]}"></span><span><b>${NOMES[k]}</b><small>${PARA[k]}</small></span><span class="n">${fmt(b.elementos[k], 2)} kg</span><span class="n lbl">${fmt(b.elementos[k] / tot * 100, 1)}%</span></div>`).join('')}
+    <div class="note ok">✓ A conta fecha: os ${fmt(tot)} kg estão todos explicados (${fmt(util, 1)} kg de metais e grafite + ${fmt(b.elementos.OUTROS, 1)} kg de outros).</div>
+    ${nota ? `<div class="note warn" style="background:var(--surface);border:1px solid var(--line);color:var(--ink)">${nota}</div>` : ''}
+    <div class="lbl" style="margin-top:8px">Percentuais por tipo de bateria: premissas de exemplo, não medições.</div>`;
+  }
+  function certHTML() {
+    const b = S.bal, tot = S.certs.filter(c => !c.cancelado).reduce((a, c) => a + c.co2e, 0);
+    const ele = ['Li', 'Ni', 'Co', 'Mn', 'grafite'].filter(k => b.elementos[k] > 0);
+    return `<h2>5 · Carbono evitado (simulado)</h2><p class="sub">Recuperar um metal reciclado evita parte da emissão de produzi-lo novo. A empresa pode “reivindicar” esse benefício, mas <b>cada quilo só vale uma vez</b>. Tente reivindicar um metal e depois contar o mesmo metal de novo.</p>
+    <div class="big">${fmt(tot, 1)} kg CO₂e <span class="lbl" style="font-weight:400">reivindicados (exemplo)</span></div>
+    ${ele.map(k => { const sd = J.saldo(b, S.certs, k), ativo = S.certs.filter(c => c.elemento === k && !c.cancelado);
+      return `<div class="metal"><span><b>${NOMES[k]}</b> · saldo disponível <b>${fmt(sd, 2)} kg</b> · equivale a ${fmt(sd * J.EF[k], 1)} kg CO₂e</span>
+      <span>${ativo.map(c => `<button data-cancel="${k}" ${cur() ? '' : 'disabled'}>Cancelar certificado</button>`).join('')}
+      <button data-emit="${k}" ${sd > 0 && cur() ? '' : 'disabled'}>Reivindicar</button>
+      ${ativo.length ? `<button data-retry="${k}" ${cur() ? '' : 'disabled'}>Contar de novo</button>` : ''}</span></div>`; }).join('')}
+    ${msg ? `<div class="note ${msg.startsWith('✖') ? 'bad' : 'ok'}" role="status">${msg}</div>` : ''}
+    ${cur() ? '<button class="btn" id="go">Ver se está tudo em ordem</button>' : ''}`;
+  }
+  function wireCert() {
+    const el = $('stage'); const rerender = () => { el.innerHTML = certHTML(); wireCert(); };
+    el.querySelectorAll('[data-emit]').forEach(b => b.onclick = async () => { const k = b.dataset.emit, c = J.emitir(S.bal, S.certs, k, J.saldo(S.bal, S.certs, k));
+      c.numero = 'SIM-' + String(++S.seq).padStart(4, '0'); S.certs.push(c); await ev('CERTIFICADO', c.numero, { elemento: k, massa_kg: c.massa, co2e_kg: c.co2e }); msg = `✓ ${NOMES[k]}: ${fmt(c.massa, 2)} kg reivindicados (${fmt(c.co2e, 1)} kg CO₂e).`; rerender(); });
+    el.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => { const k = b.dataset.retry; try { J.emitir(S.bal, S.certs, k, 0.001); } catch (e) { msg = `✖ Bloqueado: o ${NOMES[k].toLowerCase()} deste lote já foi reivindicado. Cada quilo só pode valer uma vez (saldo: ${fmt(e.saldo, 2)} kg).`; } rerender(); });
+    el.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { const k = b.dataset.cancel, c = S.certs.find(x => x.elemento === k && !x.cancelado); c.cancelado = true; await ev('CANCELAMENTO', c.numero, { motivo: 'cancelado na demonstração' }); msg = `Certificado de ${NOMES[k].toLowerCase()} cancelado: o saldo voltou a ficar disponível.`; rerender(); });
+    if ($('go')) $('go').onclick = () => { S.step = view = 5; msg = ''; stage(); };
+  }
+  function dossieHTML() {
+    const d = J.dossie({ packs: recic(), mtr: S.mtr, bal: S.bal, certs: S.certs, params: S.params, origem: 'SINTETICO' });
+    const ic = { OK: '✅', ALERTA: '⚠️', PENDENTE: '⛔' }, rot = { OK: 'Em ordem', ALERTA: 'Atenção', PENDENTE: 'Falta algo' };
+    const tit = { PENDENTE: ['bad', 'Faltam itens para fechar o dossiê.'], COM_ALERTAS: ['warn', 'Dossiê completo, mas com ressalvas: os dados são de demonstração.'], PRONTO: ['ok', 'Dossiê pronto.'] }[d.resumo];
+    return `<h2>6 · Está tudo em ordem?</h2><p class="sub">O sistema monta uma lista de conferência do lote. Ela mostra o que está certo, o que merece atenção e o que ainda falta. Não é um certificado: é um painel para quem decide.</p>
+    <div class="note ${tit[0]}" role="status"><b>${tit[1]}</b></div>
+    ${d.itens.map(i => `<div class="chk"><span class="ic" aria-hidden="true">${ic[i.status]}</span><div><b>${i.item}<span class="tag ${i.status}">${rot[i.status]}</span></b><span>${i.explicacao}</span><span><i>${i.detalhe}</i></span></div></div>`).join('')}
+    <p class="lbl">Dica: volte ao passo 3 e desmarque o comprovante (CDF) para ver um item virar “Falta algo”. Ou mude o peso do manifesto para provocar o alerta.</p>
+    <button class="btn" id="again">Recomeçar a demonstração</button> <button class="btn sec" id="totec">Ver o detalhe técnico</button>`;
+  }
+
+  // ---------- Visão técnica ----------
+  function tecnico() {
+    const t = $('tecnico'), P = S.params, locked = !!S.bal;
+    const r = recic(), b = S.bal;
+    t.innerHTML = `<div class="card">
+    <h2>Visão técnica</h2><p class="sub">Os mesmos dados da história, com todos os números. Parâmetros são regras configuráveis (versionadas no banco real); aqui mudam a demonstração ao vivo.</p>
+    <h3 class="sec-t">Regra em uso (BR_DEMO v1) ${locked ? '— travada: o balanço já foi calculado' : ''}</h3>
+    <table><tr><th>Parâmetro</th><th>Valor</th><th>Significado</th></tr>
+    <tr><td><code>soh_min_segunda_vida</code></td><td><input type="number" data-p="soh_min_segunda_vida" value="${P.soh_min_segunda_vida}" ${locked || S.step > 1 ? 'disabled' : ''}></td><td>Saúde mínima (%) para a bateria ir à segunda vida</td></tr>
+    <tr><td><code>rendimento_massa_negra</code></td><td><input type="number" step="0.01" data-p="rendimento_massa_negra" value="${P.rendimento_massa_negra}" ${locked ? 'disabled' : ''}></td><td>Fração do peso do MTR que vira massa negra (premissa)</td></tr>
+    <tr><td><code>tolerancia_massa_mtr_pct</code></td><td><input type="number" data-p="tolerancia_massa_mtr_pct" value="${P.tolerancia_massa_mtr_pct}" ${locked ? 'disabled' : ''}></td><td>Diferença aceita entre peso das baterias e do MTR (%)</td></tr>
+    <tr><td><code>exige_cdf</code></td><td>${P.exige_cdf ? 'sim' : 'não'}</td><td>Dossiê exige o comprovante de destinação</td></tr></table>
+    <h3 class="sec-t">Baterias (registro)</h3>
+    <table><tr><th>Serial</th><th>Química</th><th class="n">Massa (kg)</th><th class="n">SoH (%)</th><th>Destino pela regra</th></tr>
+    ${S.packs.map(p => `<tr><td><code>SINT-${p.id}</code></td><td>${p.quimica}</td><td class="n">${p.massa}</td><td class="n">${p.soh}</td><td>${S.step >= 1 ? destino(p) : '—'}</td></tr>`).join('')}</table>
+    <h3 class="sec-t">Balanço elementar do lote ${b ? `(base: ${b.base === 'MEDIDA' ? 'massa negra medida' : 'estimada = MTR × rendimento'}; massa negra ${fmt(b.negra, 3)} kg)` : ''}</h3>
+    ${b ? `<table><tr><th>Elemento</th><th>Fração por química</th><th class="n">Massa (kg)</th><th class="n">% da negra</th><th class="n">Fator kg CO₂e/kg</th><th class="n">Potencial CO₂e (kg)</th></tr>
+    ${J.ELEM.map(k => `<tr><td>${k}</td><td>${[...new Set(r.map(p => p.quimica))].map(q => q + ' ' + (J.FRAC[q][k] * 100).toFixed(1) + '%').join(' · ')}</td><td class="n">${fmt(b.elementos[k], 3)}</td><td class="n">${fmt(b.elementos[k] / b.negra * 100, 2)}</td><td class="n">${J.EF[k]}</td><td class="n">${fmt(b.elementos[k] * J.EF[k], 1)}</td></tr>`).join('')}
+    <tr><td>OUTROS</td><td>resto (fechamento)</td><td class="n">${fmt(b.elementos.OUTROS, 3)}</td><td class="n">${fmt(b.elementos.OUTROS / b.negra * 100, 2)}</td><td class="n">—</td><td class="n">—</td></tr></table>
+    <p class="lbl">Fechamento: soma dos elementos + OUTROS = ${fmt(Object.values(b.elementos).reduce((a, c) => a + c, 0), 3)} kg = massa negra. Peso dos packs ${fmt(b.kgPacks)} kg × MTR ${fmt(b.mtrKg)} kg ${b.alerta ? '→ ALERTA' : '→ dentro da tolerância'}.</p>` : '<p class="lbl">Ainda não calculado (passo 4 da visão simples).</p>'}
+    <h3 class="sec-t">Certificados simulados</h3>
+    ${S.certs.length ? `<table><tr><th>Número</th><th>Elemento</th><th class="n">Massa (kg)</th><th class="n">CO₂e evitado (kg)</th><th>Situação</th></tr>${S.certs.map(c => `<tr><td><code>${c.numero}</code></td><td>${c.elemento}</td><td class="n">${fmt(c.massa, 3)}</td><td class="n">${fmt(c.co2e, 3)}</td><td>${c.cancelado ? 'cancelado' : 'ativo'}</td></tr>`).join('')}</table>` : '<p class="lbl">Nenhum ainda.</p>'}
+    <p class="lbl">Trava de dupla contagem: soma dos certificados ativos de um elemento ≤ massa do balanço. No banco real, a trava é serializada por bloqueio de linha e testada com duas sessões simultâneas.</p>
+    <h3 class="sec-t">Registro encadeado por hash (SHA-256)</h3>
+    ${S.cadeia.length ? `<table><tr><th class="n">#</th><th>Evento</th><th>Registro</th><th>Hash anterior</th><th>Hash</th></tr>${S.cadeia.map(e => `<tr><td class="n">${e.n}</td><td>${e.tipo}</td><td><code>${e.registro}</code></td><td><code>${e.prev.slice(0, 10)}…</code></td><td><code>${e.hash.slice(0, 10)}…</code></td></tr>`).join('')}</table>
+    <p><button class="btn sec" id="ver" style="margin-left:0">Verificar a cadeia</button>
+    <button class="btn sec" id="adu">${adulterado ? 'Desfazer a adulteração' : 'Simular adulteração de um registro'}</button></p>
+    ${verifMsg ? `<div class="note ${verifMsg.ok ? 'ok' : 'bad'}" role="status">${verifMsg.txt}</div>` : ''}` : '<p class="lbl">Sem eventos ainda: avance na visão simples.</p>'}
+    <p class="lbl">Cada evento inclui o hash do anterior; alterar ou apagar qualquer registro quebra a corrente a partir dele. No banco real isso vem junto com tabelas que recusam UPDATE e DELETE, e com acesso por papel (RLS).</p>
+    </div>`;
+    t.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { S.params[i.dataset.p] = +i.value; if (!S.mtr && S.step >= 2) S.mtrKg = kgRecic(); tecnico(); });
+    if ($('ver')) $('ver').onclick = async () => { const v = await J.verificar(S.cadeia, sha);
+      verifMsg = v.ok ? { ok: true, txt: `✓ Cadeia íntegra: ${v.total} registros verificados.` } : { ok: false, txt: `✖ Cadeia quebrada no registro #${v.primeiroInvalido}: o conteúdo foi alterado depois de gravado.` }; tecnico(); };
+    if ($('adu')) $('adu').onclick = () => { if (adulterado) { delete S.cadeia[adulterado - 1].dados.__adulterado; adulterado = null; verifMsg = null; }
+      else { adulterado = Math.max(1, Math.ceil(S.cadeia.length / 2)); S.cadeia[adulterado - 1].dados.__adulterado = 1; verifMsg = { ok: true, txt: `Registro #${adulterado} alterado em segredo. Clique em “Verificar a cadeia”.` }; verifMsg.ok = true; }
+      tecnico(); };
+  }
+
+
+  // ---------- Introdução ----------
+  const I = { compra: 2026, carro: 10, tem2: true, segunda: 6, modelo: 'dolphin' };
+  const FONTES = [
+    ['Faixas de vida útil, problemática e lei: manuscrito do projeto IGT-BUM (Souza, 2026), com dados da ABVE', null],
+    ['BYD Dolphin (LFP Blade, 44,9 e 60,48 kWh) — Wikipédia', 'https://www.wikipedia.org/wiki/BYD_Dolphin'],
+    ['BYD Dolphin: 126 células, LFP — EV Database', 'https://ev-database.org/car/3297/BYD-DOLPHIN-604-kWh'],
+    ['BYD Dolphin Mini / Seagull (LFP Blade, 30,1 e 38,9 kWh) — CarNewsChina', 'https://data.carnewschina.com/database/byd/byd-seagull/2026/params'],
+    ['Volvo EX30: 49 kWh LFP e 64 kWh NMC — Motor1', 'https://www.motor1.com/features/714431/volvo-ex30-analysis/'],
+    ['Densidade de energia por química no pacote — The Charge Port', 'https://thechargeport.com/ev-battery-types'],
+    ['Elétricos mais vendidos no Brasil (out/2026) — Canaltech', 'https://canaltech.com.br/carros/eletricos-mais-vendidos-byd-domina-e-geely-ex2-sai-do-podio-em-outubro/'],
+  ];
+  const CORES_MAT = { Li: 'var(--li)', Ni: 'var(--ni)', Co: 'var(--co)', Mn: 'var(--mn)', grafite: 'var(--gr)', Fe: 'var(--ot)' };
+  function iso(x, y, z, o) { const k = 0.866, sc = o.s; return [o.x0 + (x - y) * k * sc, o.y0 + (x + y) * 0.5 * sc - z * sc]; }
+  const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  function pacoSVG(m) {
+    const o = { x0: 210, y0: 70, s: 27 }, W = 10, D = 6, H = 1.2, I2 = (x, y, z) => iso(x, y, z, o);
+    const cor = m.quimica === 'LFP' ? 'var(--li)' : 'var(--ni)';
+    let g = '';
+    const face = (a, fill, extra = '') => `<polygon points="${pts(a)}" fill="${fill}" ${extra}/>`;
+    // carcaça (base) e refrigeração
+    g += face([I2(0, 0, 0), I2(W, 0, 0), I2(W, D, 0), I2(0, D, 0)], 'var(--line)', 'stroke="var(--ink2)" stroke-width="1"');
+    g += face([I2(0, D, 0), I2(W, D, 0), I2(W, D, H), I2(0, D, H)], 'var(--ot)', 'stroke="var(--ink2)" stroke-width="1" opacity=".55"');
+    g += face([I2(W, 0, 0), I2(W, D, 0), I2(W, D, H), I2(W, 0, H)], 'var(--ot)', 'stroke="var(--ink2)" stroke-width="1" opacity=".75"');
+    g += face([I2(0.2, 0.2, 0.05), I2(W - 0.2, 0.2, 0.05), I2(W - 0.2, D - 0.2, 0.05), I2(0.2, D - 0.2, 0.05)], 'var(--co)', 'opacity=".35"');
+    // células (tiras alongadas), de trás para frente
+    const n = 11, len = 7.2, gap = (D - 0.8) / n;
+    for (let i = 0; i < n; i++) { const y0 = 0.4 + i * gap, y1 = y0 + gap * 0.72, x0 = 0.4, x1 = x0 + len, z0 = 0.1, z1 = H - 0.15;
+      g += face([I2(x0, y1, z0), I2(x1, y1, z0), I2(x1, y1, z1), I2(x0, y1, z1)], cor, 'opacity=".6" stroke="var(--surface)" stroke-width=".6"');
+      g += face([I2(x1, y0, z0), I2(x1, y1, z0), I2(x1, y1, z1), I2(x1, y0, z1)], cor, 'opacity=".45" stroke="var(--surface)" stroke-width=".6"');
+      g += face([I2(x0, y0, z1), I2(x1, y0, z1), I2(x1, y1, z1), I2(x0, y1, z1)], cor, 'stroke="var(--surface)" stroke-width=".6"'); }
+    // BMS
+    const b0 = 7.9, b1 = 9.6, bh = 0.95;
+    g += face([I2(b0, D - 0.4, 0.05), I2(b1, D - 0.4, 0.05), I2(b1, D - 0.4, bh), I2(b0, D - 0.4, bh)], 'var(--ink2)', 'opacity=".85"');
+    g += face([I2(b1, 0.4, 0.05), I2(b1, D - 0.4, 0.05), I2(b1, D - 0.4, bh), I2(b1, 0.4, bh)], 'var(--ink2)');
+    g += face([I2(b0, 0.4, bh), I2(b1, 0.4, bh), I2(b1, D - 0.4, bh), I2(b0, D - 0.4, bh)], 'var(--ink)', 'opacity=".75"');
+    const c = (n2, p) => `<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="var(--ink)"/><text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" style="fill:var(--surface);font-weight:700">${n2}</text>`;
+    const p1 = I2(3, 2.2, H), p2 = I2(8.8, 3, bh), p3 = I2(1.2, D, 0.02), p4 = I2(W, 1.5, H * 0.5);
+    g += c(1, [p1[0] - 6, p1[1] - 12]) + c(2, [p2[0] + 4, p2[1] - 16]) + c(3, [p3[0] - 18, p3[1] + 12]) + c(4, [p4[0] + 22, p4[1] - 2]);
+    return `<svg class="fig" viewBox="0 20 470 290" role="img" aria-label="Desenho ilustrativo de um pacote de bateria aberto: células, sistema de gestão, refrigeração e carcaça">${g}</svg>`;
+  }
+  const carroSVG = `<svg class="fig" viewBox="0 0 280 120" role="img" aria-label="Carro elétrico visto de lado, com o pacote de bateria sob o piso">
+    <ellipse cx="140" cy="99" rx="122" ry="3.5" fill="var(--ink)" opacity=".1"/>
+    <path d="M20 82 L20 68 Q20 60 29 58 L44 54 Q62 31 102 27 L158 27 Q190 28 208 49 L238 56 Q256 60 258 72 L258 82 L233 82 A15 15 0 0 0 203 82 L88 82 A15 15 0 0 0 58 82 Z" fill="var(--line)" stroke="var(--ink2)" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M51 54 Q67 34 100 31 L120 31 L120 54 Z M127 31 L156 31 Q180 33 196 54 L127 54 Z" fill="var(--surface)" stroke="var(--ink2)" stroke-linejoin="round"/>
+    <path d="M123.5 56 L123.5 79 M110 63 L117 63 M130 63 L137 63" fill="none" stroke="var(--ink2)" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M28 66 Q140 61 252 67" fill="none" stroke="var(--ink2)" stroke-width="1" opacity=".35"/>
+    <path d="M199 50 L206 50 L204 55 L198 55 Z" fill="var(--ink2)"/>
+    <path d="M246 62 L255 65 L255 70 L245 69 Z" fill="var(--surface)" stroke="var(--ink2)"/>
+    <rect x="20" y="62" width="4" height="9" rx="1.5" fill="#d1495b"/>
+    <rect x="92" y="79" width="106" height="12" rx="4" fill="var(--li)"/>
+    <path d="M105 80 L105 90 M118 80 L118 90 M131 80 L131 90 M144 80 L144 90 M157 80 L157 90 M170 80 L170 90 M183 80 L183 90" stroke="var(--surface)" stroke-width="1" opacity=".55"/>
+    <g><circle cx="73" cy="83" r="15" fill="#2a2d33" stroke="var(--ink2)"/><circle cx="73" cy="83" r="9" fill="var(--line)"/><circle cx="73" cy="83" r="3" fill="var(--ink2)"/><path d="M73 74 L73 92 M64 83 L82 83 M66.6 76.6 L79.4 89.4 M79.4 76.6 L66.6 89.4" stroke="var(--ink2)" stroke-width="1.2"/></g>
+    <g><circle cx="218" cy="83" r="15" fill="#2a2d33" stroke="var(--ink2)"/><circle cx="218" cy="83" r="9" fill="var(--line)"/><circle cx="218" cy="83" r="3" fill="var(--ink2)"/><path d="M218 74 L218 92 M209 83 L227 83 M211.6 76.6 L224.4 89.4 M224.4 76.6 L211.6 89.4" stroke="var(--ink2)" stroke-width="1.2"/></g>
+    <text x="145" y="113" text-anchor="middle" class="m">pacote da bateria (sob o piso)</text></svg>`;
+  function linhaSVG(t) {
+    const W = 740, X0 = 40, anos = 22, sx = (W - X0 - 20) / anos, X = a => X0 + a * sx, Y = soh => 30 + (100 - soh) * 1.7;
+    const sohFim = 75, sohSeg = 55;
+    let g = `<rect x="${X0}" y="${Y(80)}" width="${W - X0 - 20}" height="${Y(70) - Y(80)}" fill="var(--warn-bg)"/><text x="${X0 + 4}" y="${Y(70) + 12}" class="m">troca convencional: 70–80%</text>`;
+    g += `<rect x="${X(8)}" y="150" width="${X(12) - X(8)}" height="26" fill="none" stroke="var(--ink2)" stroke-dasharray="4 3"/><text x="${X(10)}" y="146" text-anchor="middle" class="m">8–12 anos (faixa do artigo)</text>`;
+    g += `<rect x="${X(0)}" y="150" width="${X(t.anosCarro) - X(0)}" height="26" rx="4" fill="var(--li)" opacity=".85"/><text x="${(X(0) + X(t.anosCarro)) / 2}" y="168" text-anchor="middle" style="fill:#fff;font-weight:600">No carro · ${t.anosCarro} anos</text>`;
+    if (t.segunda) g += `<rect x="${X(t.anosCarro)}" y="150" width="${X(t.anosCarro + t.anosSegunda) - X(t.anosCarro)}" height="26" rx="4" fill="var(--co)" opacity=".9"/><text x="${(X(t.anosCarro) + X(t.anosCarro + t.anosSegunda)) / 2}" y="168" text-anchor="middle" style="fill:#fff;font-weight:600">2ª vida · ${t.anosSegunda} anos</text>`;
+    const fimA = t.anosCarro + t.anosSegunda;
+    g += `<path d="M${X(0)} ${Y(100)} Q${X(t.anosCarro * 0.6)} ${Y(92)} ${X(t.anosCarro)} ${Y(sohFim)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+    if (t.segunda) g += `<path d="M${X(t.anosCarro)} ${Y(sohFim)} Q${X(t.anosCarro + t.anosSegunda * 0.6)} ${Y(68)} ${X(fimA)} ${Y(sohSeg)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    g += `<text x="${X(0) + 6}" y="${Y(100) - 6}" class="m">100% (nova)</text><text x="${W - 20}" y="22" text-anchor="end" class="m">curva: forma ilustrativa, não é medição</text>`;
+    const mark = (a, rot, cor2) => `<line x1="${X(a)}" y1="${Y(100) - 4}" x2="${X(a)}" y2="190" stroke="${cor2}" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${X(a)}" y="206" text-anchor="middle">${rot[0]}</text><text x="${X(a)}" y="220" text-anchor="middle" class="m">${rot[1]}</text>`;
+    g += mark(0, ['Compra', t.compra], 'var(--ink2)');
+    if (t.segunda) g += mark(t.anosCarro, ['Sai do carro', t.retirada], 'var(--ink2)') + mark(fimA, ['Fim da 2ª vida', t.fim], 'var(--ink2)');
+    else g += mark(t.anosCarro, ['Sai do carro → reciclagem', t.retirada], 'var(--ink2)');
+    const aj = t.janelaFim - t.compra;
+    if (aj > 0 && aj < anos) g += `<line x1="${X(aj)}" y1="20" x2="${X(aj)}" y2="190" stroke="var(--bad)" stroke-width="2"/><text x="${X(aj) + 5}" y="34" style="fill:var(--bad);font-weight:700">fim da janela do crédito (${t.janelaFim})</text>`;
+    return `<svg class="fig" viewBox="0 0 ${W} 235" role="img" aria-label="Linha do tempo da bateria, da compra até a reciclagem">${g}</svg>`;
+  }
+  function introducao() {
+    const m = J.MODELOS.find(x => x.id === I.modelo), el = $('intro');
+    el.innerHTML = `<h2 class="sechead">Por que este assunto importa</h2>
+    <p class="sub">Os carros elétricos estão se multiplicando no Brasil. Cada um carrega uma bateria cara e cheia de metais valiosos, que um dia deixa de servir ao carro. A pergunta é: <b>o que acontece com ela depois?</b></p>
+    <div class="facts">
+      <div class="fact"><b>328.477</b><span>veículos leves eletrificados emplacados de jan. a ago. de 2026 (ABVE, via artigo).</span></div>
+      <div class="fact"><b>21,8%</b><span>das vendas de veículos leves em ago. de 2026 foram de modelos eletrificados, contra 9,4% um ano antes.</span></div>
+      <div class="fact"><b>Anos 2030</b><span>a onda de baterias de 2024–2026 só chega ao fim da vida no carro em meados da década de 2030.</span></div>
+      <div class="fact"><b>31/12/2034</b><span>fim do crédito tributário para a mineração urbana (Lei 15.506/2026, art. 17), justo quando os volumes começam a crescer.</span></div>
+    </div>
+    <p class="sub" style="margin-top:12px">Outro ponto: a maioria das baterias vendidas é do tipo <b>LFP</b>, que não tem níquel nem cobalto. Reciclar rende menos metal valioso por tonelada. E os manifestos de transporte só registram o <b>peso</b>, não o tipo da bateria, nem a saúde, nem quanto metal ela contém. A plataforma desta demonstração mostra como preencher essa lacuna.</p>
+
+    <h2 class="sechead">A vida de uma bateria, do carro à reciclagem</h2>
+    <p class="sub">A bateria não “morre” de uma vez: perde capacidade aos poucos. Quando fica em torno de 70–80% da original, costuma deixar de servir ao carro. Daí pode ganhar uma segunda vida (por exemplo, guardando energia em uma loja) ou ir direto para a reciclagem. Mexa nos controles.</p>
+    <div class="ctrl">
+      <div><label for="i-compra">Ano da compra do carro</label><select id="i-compra">${[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(a => `<option ${a === I.compra ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+      <div><label for="i-carro">Anos no carro: <b id="i-carro-v">${I.carro}</b> (faixa do artigo: 8 a 12)</label><input type="range" id="i-carro" min="8" max="12" value="${I.carro}"></div>
+      <div><label><input type="checkbox" id="i-tem2" ${I.tem2 ? 'checked' : ''}> Tem segunda vida</label><label for="i-seg" style="margin-top:4px">Anos em segunda vida: <b id="i-seg-v">${I.segunda}</b> (faixa: 4 a 8)</label><input type="range" id="i-seg" min="4" max="8" value="${I.segunda}" ${I.tem2 ? '' : 'disabled'}></div>
+    </div>
+    <div id="i-linha"></div><div id="i-msg"></div>
+    <div class="grid" style="margin-top:12px">
+      <div class="bat"><h3>🔧 Remanufatura</h3><div class="m">Bateria ainda muito saudável: é recondicionada e volta ao mercado de reposição.</div></div>
+      <div class="bat"><h3>♻️ Segunda vida</h3><div class="m">Saúde intermediária: ganha 4 a 8 anos guardando energia, em uso mais leve que no carro.</div></div>
+      <div class="bat"><h3>🏭 Reciclagem</h3><div class="m">Saúde baixa ou bateria danificada: é triturada e os metais são recuperados.</div></div>
+    </div>
+    <p class="src">Fonte: faixas de vida útil e destinos, do manuscrito do projeto; troca convencional em 70–80% de saúde, segundo a literatura citada nele. A curva de saúde é só uma forma ilustrativa: o artigo não fixa percentuais por ano.</p>
+
+    <h2 class="sechead">Como é uma bateria por dentro</h2>
+    <p class="sub">Escolha um modelo para ver o tipo de bateria dele. O desenho é <b>ilustrativo</b>: mostra as partes comuns a qualquer pacote, não o projeto exato de uma marca. Os modelos são genéricos; química e capacidade vêm de carros reais citados nas fontes.</p>
+    <div class="chips" id="i-modelos">${J.MODELOS.map(x => `<button data-m="${x.id}" aria-pressed="${x.id === I.modelo}">${x.nome}</button>`).join('')}</div>
+    <div class="two"><div id="i-paco"></div><div id="i-info"></div></div>
+    <div class="legend" style="margin-top:6px">
+      <span class="num">1</span><span><b>Células</b>: onde a energia fica guardada. É nelas que estão o lítio, o grafite e os outros metais.</span>
+      <span class="num">2</span><span><b>Sistema de gestão (BMS)</b>: o “cérebro” da bateria. Mede temperatura e saúde e protege contra falhas. É dele que vem o dado de saúde (SoH).</span>
+      <span class="num">3</span><span><b>Refrigeração</b>: mantém a temperatura sob controle.</span>
+      <span class="num">4</span><span><b>Carcaça</b>: a caixa blindada que protege tudo e vai fixada sob o piso do carro.</span>
+    </div>
+    <button class="btn" id="i-go">Simular a vida desta bateria →</button>
+    <h2 class="sechead">Fontes</h2><ul class="src">${FONTES.map(f => `<li>${f[1] ? `<a href="${f[1]}" target="_blank" rel="noopener">${f[0]}</a>` : f[0]}</li>`).join('')}</ul>`;
+    const live = () => {
+      const t = J.linhaDoTempo(I.compra, I.carro, I.tem2 ? I.segunda : 0);
+      $('i-carro-v').textContent = I.carro; $('i-seg-v').textContent = I.segunda;
+      $('i-linha').innerHTML = linhaSVG(t);
+      const dentro = t.reciclagemDentroJanela, ret = t.retiradaDentroJanela;
+      $('i-msg').innerHTML = `<div class="note ${ret ? 'ok' : 'warn'}" role="status">Comprado em <b>${t.compra}</b>, o carro entrega a bateria por volta de <b>${t.retirada}</b>${t.segunda ? ` e, com segunda vida, ela só chega à reciclagem por volta de <b>${t.fim}</b>` : ', indo direto à reciclagem'}. ${dentro ? `Isso fica <b>dentro</b> da janela do crédito (até ${t.janelaFim}).` : ret ? `A saída do carro fica dentro da janela do crédito (até ${t.janelaFim}), mas a reciclagem acontece <b>depois</b> dela.` : `Tudo isso acontece <b>depois</b> do fim da janela do crédito (${t.janelaFim}).`}</div>`;
+    };
+    $('i-compra').onchange = e => { I.compra = +e.target.value; live(); };
+    $('i-carro').oninput = e => { I.carro = +e.target.value; live(); };
+    $('i-seg').oninput = e => { I.segunda = +e.target.value; live(); };
+    $('i-tem2').onchange = e => { I.tem2 = e.target.checked; $('i-seg').disabled = !I.tem2; live(); };
+    const modelo = () => {
+      const mm = J.MODELOS.find(x => x.id === I.modelo), nm = mm.quimica === 'LFP' ? [['Li', 'Lítio'], ['Fe', 'Ferro e fosfato'], ['grafite', 'Grafite']] : [['Li', 'Lítio'], ['Ni', 'Níquel'], ['Mn', 'Manganês'], ['Co', 'Cobalto'], ['grafite', 'Grafite']];
+      $('i-paco').innerHTML = carroSVG + pacoSVG(mm);
+      $('i-info').innerHTML = `<h3 style="margin:0">${mm.nome}</h3><p class="lbl" style="margin:2px 0 8px">Bateria <b>${mm.quimica}</b> · ${fmt(mm.kwh)} kWh · pacote estimado em ~${J.massaEstimada(mm)} kg (${mm.densFonte}; não é peso medido)</p>
+      <p class="sub" style="margin:0 0 6px">${TIPO[mm.quimica]} Do que ela é feita:</p>
+      ${nm.map(([k, n]) => `<div class="row" style="grid-template-columns:14px 1fr"><span class="dot" style="background:${CORES_MAT[k]}"></span><span>${n}${k === 'grafite' ? ' <small>(lado negativo)</small>' : (k === 'Fe' ? '' : ' <small>(lado positivo)</small>')}</span></div>`).join('')}
+      <p class="lbl">As mesmas cores aparecem na simulação, quando o sistema mostra quanto de cada material o lote contém.</p>`;
+      document.querySelectorAll('#i-modelos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === I.modelo));
+    };
+    document.querySelectorAll('#i-modelos button').forEach(b => b.onclick = () => { I.modelo = b.dataset.m; modelo(); });
+    $('i-go').onclick = () => { const mm = J.MODELOS.find(x => x.id === I.modelo); const p = S.packs[0];
+      if (S.step === 0) { p.mid = mm.id; p.quimica = mm.quimica; p.massa = J.massaEstimada(mm); p.modelo = mm.nome; } view = S.step === 0 ? 0 : view; mostrar('simples'); };
+    live(); modelo();
+  }
+
+
+  // ---------- App do proprietário (SIMULAÇÃO) ----------
+  const ANOS_CARRO = 10; // faixa do artigo: 8 a 12 anos no carro
+  const CHASSI = 'CHASSI-DEMO-0001';
+  const COR_FONTE = { AUTODECLARADA: 'var(--ot)', DONGLE: 'var(--mn)', MONTADORA: 'var(--li)', DIAGNOSTICO: 'var(--co)' };
+  const PONTOS_COLETA = [
+    { id: 'conc', nome: 'Concessionária Demo', tipo: 'Concessionária' },
+    { id: 'mont', nome: 'Montadora Demo (devolução)', tipo: 'Montadora ou importador' },
+    { id: 'hub', nome: 'Hub Regional Demo', tipo: 'Hub de diagnóstico (proposta do artigo)' },
+  ];
+  const NOME_EV = { FABRICADA: 'Bateria fabricada', ACEITA_MONTADORA: 'Montadora aceitou o pack', INSTALADA: 'Instalada no carro', ENVIADA: 'Enviada à concessionária',
+    VENDIDA: 'Vendida ao primeiro dono', TRANSFERENCIA_INICIADA: 'Venda do carro iniciada', TRANSFERENCIA_ACEITA: 'Novo dono aceitou', RETIRADA: 'Bateria retirada do carro', ENTREGA_ACEITA: 'Ponto de coleta aceitou a bateria' };
+  let A = null, appPronto = false, appVerif = null;
+  const aModelo = () => J.MODELOS.find(m => m.id === A.modeloId);
+  const aVis = () => A.leituras.filter(l => l.anos <= A.anos + 1e-9);
+  const aUltima = () => aVis().reduce((u, l) => (!u || l.anos >= u.anos ? l : u), null);
+  const aEstado = () => J.estadoDoApp(aUltima().soh, A.limiar);
+  const aEv = async (tipo, dados) => { A.piso = A.anos; return J.anexar(A.cadeia, sha, tipo, CHASSI, { ...dados, ano: A.compra + A.anos }); };
+  function aAuto() { if (A.fonte !== 'MONTADORA') return;
+    for (let y = 1; y <= Math.floor(A.anos); y++) if (!A.leituras.some(l => l.anos === y && l.fonte === 'MONTADORA')) A.leituras.push({ anos: y, soh: J.sohIlustrativo(y, ANOS_CARRO), fonte: 'MONTADORA' }); }
+  async function appIniciar(modeloId) {
+    const keep = A ? { limiar: A.limiar, fonte: A.fonte, avisa: A.avisa } : { limiar: 80, fonte: 'MONTADORA', avisa: true };
+    A = { modeloId, compra: 2026, anos: 0, piso: 0, dono: 1, tela: 'inicio', leituras: [{ anos: 0, soh: 100, fonte: 'MONTADORA' }], acoes: [], cadeia: [], ponto: 'conc', diag: null, entregue: false, transf: null, nTransf: 0, ...keep };
+    appVerif = null; const m = aModelo();
+    await aEv('FABRICADA', { por: 'Fabricante da bateria', serie: 'PACK-DEMO-0001', quimica: m.quimica, kwh: m.kwh });
+    await aEv('ACEITA_MONTADORA', { de: 'Fabricante da bateria', para: 'Montadora' });
+    await aEv('INSTALADA', { chassi: CHASSI, modelo: m.nome });
+    await aEv('ENVIADA', { de: 'Montadora', para: 'Concessionária Demo' });
+    await aEv('VENDIDA', { de: 'Concessionária Demo', para: 'Dono 1', documento: 'NF-DEMO-000123', leitura_ref_pct: 100 });
+  }
+  const marcador = (forma, x, y, cor, r = 5) => forma === 'circulo' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${cor}" stroke="var(--surface)" stroke-width="1.5"/>`
+    : forma === 'quadrado' ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${cor}" stroke="var(--surface)" stroke-width="1.5"/>`
+    : forma === 'losango' ? `<polygon points="${x},${y - r - 1} ${x + r + 1},${y} ${x},${y + r + 1} ${x - r - 1},${y}" fill="${cor}" stroke="var(--surface)" stroke-width="1.5"/>`
+    : `<polygon points="${x},${y - r - 1} ${x + r + 1},${y + r} ${x - r - 1},${y + r}" fill="${cor}" stroke="var(--surface)" stroke-width="1.5"/>`;
+  function graficoSaude() {
+    const W = 320, H = 200, x0 = 34, x1 = 306, y0 = 20, y1 = 160, X = a => x0 + (x1 - x0) * a / 12, Y = s => y1 - (y1 - y0) * (Math.max(s, 50) - 50) / 50;
+    let g = '';
+    [100, 90, 80, 70, 60, 50].forEach(v => { g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0 - 5}" y="${Y(v) + 4}" text-anchor="end" class="m">${v}</text>`; });
+    for (let a = 0; a <= 12; a += 2) g += `<text x="${X(a)}" y="${y1 + 16}" text-anchor="middle" class="m">${A.compra + a}</text>`;
+    g += `<text x="${(x0 + x1) / 2}" y="${H - 6}" text-anchor="middle" class="m">ano</text>`;
+    g += `<line x1="${x0}" x2="${x1}" y1="${Y(A.limiar)}" y2="${Y(A.limiar)}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x1}" y="${Y(A.limiar) - 4}" text-anchor="end" style="fill:var(--bad);font-weight:700">limite de alerta ${A.limiar}%</text>`;
+    g += `<line x1="${X(A.anos)}" x2="${X(A.anos)}" y1="${y0}" y2="${y1}" stroke="var(--ink2)" stroke-dasharray="2 3"/><text x="${X(A.anos)}" y="${y0 - 6}" text-anchor="middle" class="m">hoje</text>`;
+    const ls = aVis().slice().sort((a, b) => a.anos - b.anos);
+    g += `<polyline fill="none" stroke="var(--ink2)" stroke-width="1.5" points="${ls.map(l => X(l.anos).toFixed(1) + ',' + Y(l.soh).toFixed(1)).join(' ')}"/>`;
+    ls.forEach(l => { g += marcador(J.FONTES_LEITURA[l.fonte].forma, X(l.anos).toFixed(1), Y(l.soh).toFixed(1), COR_FONTE[l.fonte]); });
+    return `<svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saúde da bateria ao longo dos anos, com as leituras registradas e o limite de alerta">${g}</svg>`;
+  }
+  const legendaFontes = () => Object.keys(J.FONTES_LEITURA).map(k => `<div class="lbl"><svg class="mk" width="16" height="16" viewBox="0 0 16 16">${marcador(J.FONTES_LEITURA[k].forma, 8, 8, COR_FONTE[k], 4.5)}</svg> ${J.FONTES_LEITURA[k].rotulo}</div>`).join('');
+
+  function telaInicio() {
+    const u = aUltima(), est = aEstado(), m = aModelo(), f = J.FONTES_LEITURA[u.fonte], idade = A.anos - u.anos;
+    const MSG = { EM_DIA: ['ok', 'Tudo em dia. A bateria está saudável.'], ATENCAO: ['warn', 'Atenção: a bateria se aproxima do limite que você definiu. Veja os próximos passos.'], AVALIAR: ['bad', 'Hora de avaliar o destino da bateria. Isso não quer dizer que ela acabou: pode ganhar uma segunda vida.'] }[est];
+    const pts = J.pontos(A.acoes);
+    const gauge2 = `<div class="gauge" role="img" aria-label="Saúde ${u.soh}%"><i style="width:${u.soh}%;background:${u.soh > A.limiar ? 'var(--co)' : 'var(--ni)'}"></i><b style="left:${A.limiar}%"></b></div>`;
+    let h = `<div class="box"><h3>${m.nome}</h3><div class="lbl">${CHASSI} · bateria ${m.quimica} · ${fmt(m.kwh)} kWh</div>
+      <div class="big" id="a-soh" style="margin-top:8px">${u.soh}%</div>${gauge2}
+      <div class="lbl">Saúde da bateria (linha preta = limite de ${A.limiar}%)<br>Última leitura: <span class="chip" style="margin:2px 0;background:${COR_FONTE[u.fonte]};color:${u.fonte === 'AUTODECLARADA' ? 'var(--ink)' : '#fff'}">${f.rotulo}</span> em ${A.compra + u.anos}</div>
+      ${idade > 1 ? `<div class="note warn" id="a-velha">A última leitura é antiga (${fmt(idade, 1)} ano${idade > 1.05 ? 's' : ''}). Registre uma nova para o alerta ser confiável.</div>` : ''}</div>
+      <div class="note ${MSG[0]}" id="a-msg" role="status">${MSG[1]}</div>`;
+    if (A.entregue) h += `<div class="note ok">Bateria entregue no ponto de coleta. O ciclo dela segue por lá.</div>`;
+    else {
+      h += `<div class="box" style="margin-top:10px"><h3>Registrar leitura</h3>${A.fonte === 'MONTADORA' ? `<p class="lbl" style="margin:0">As leituras chegam sozinhas, enviadas pela montadora.</p>` :
+        `<label class="lbl" for="a-val">Saúde mostrada pelo carro (%) · ${J.FONTES_LEITURA[A.fonte].rotulo}</label><input type="number" id="a-val" min="0" max="100" value="${J.sohIlustrativo(A.anos, ANOS_CARRO)}"><p class="lbl" style="margin:0">No carro real, este número vem do painel, de um dongle ou do app da marca.</p><button class="btn" id="a-ler">Registrar leitura</button>`}</div>`;
+    }
+    h += `<div class="box"><h3>Seus pontos: <span id="a-pts">${pts}</span></h3>
+      <div class="lbl">✓ Cadastrou o carro<br>${A.acoes.includes('DIAGNOSTICO') ? '✓' : '☐'} Fez o diagnóstico no ponto de coleta (+${J.PONTOS.DIAGNOSTICO})<br>${A.acoes.includes('ENTREGA_ACEITA') ? '✓' : '☐'} Entregou a bateria no ponto certo (+${J.PONTOS.ENTREGA_ACEITA})<br><i>Enviar leitura não dá ponto: só ações verificadas pontuam.</i></div></div>`;
+    if (!A.entregue) {
+      if (A.transf && !A.transf.aceita) h += `<div class="box"><h3>Venda em andamento</h3><p class="lbl" style="margin:0">Passe este código ao comprador: <b id="a-cod">${A.transf.codigo}</b>. Enquanto ele não aceitar, o carro continua com você.</p><button class="btn sec" id="a-aceita">(demonstração) O comprador aceita</button></div>`;
+      else h += `<button class="btn sec" id="a-vender">Vender este carro</button>`;
+    }
+    return h;
+  }
+  function telaHistorico() {
+    const evs = A.cadeia.map(e => `<div class="ev"><b>${NOME_EV[e.tipo] || e.tipo}</b>${e.dados.de ? `${e.dados.de} → ${e.dados.para}<br>` : ''}${e.dados.documento ? `Documento: ${e.dados.documento}<br>` : ''}ano ${e.dados.ano} · <code>${e.hash.slice(0, 8)}…</code></div>`).join('');
+    return `<div class="box"><h3>Saúde ao longo do tempo</h3>${graficoSaude()}<div style="margin-top:6px">${legendaFontes()}</div></div>
+      <div class="box"><h3>Linha do carro</h3><p class="lbl" style="margin:0 0 8px">Cada passo é um registro encadeado. O histórico fica com o carro (chassi), não com a pessoa.</p>${evs}
+      <button class="btn sec" id="a-ver">Verificar os registros</button>${appVerif ? `<div class="note ${appVerif.ok ? 'ok' : 'bad'}" id="a-verif">${appVerif.ok ? `Registros íntegros (${appVerif.total}).` : 'Registro alterado detectado.'}</div>` : ''}</div>`;
+  }
+  function telaPassos() {
+    const est = aEstado(), m = aModelo();
+    const lista = `<div class="box"><h3>Pontos de coleta cadastrados</h3>${PONTOS_COLETA.map(p => `<div class="opt">${est === 'EM_DIA' || A.entregue ? '•' : `<input type="radio" name="a-ponto" value="${p.id}" id="pt-${p.id}" ${A.ponto === p.id ? 'checked' : ''}>`}<label for="pt-${p.id}"><b>${p.nome}</b><br><span class="lbl">${p.tipo} · habilitação simulada</span></label></div>`).join('')}
+      <p class="lbl" style="margin:6px 0 0">A montadora e o importador entram por padrão como ponto de devolução.</p></div>`;
+    if (est === 'EM_DIA' && !A.entregue) return `<div class="box"><h3>Ainda não é hora</h3><p class="lbl" style="margin:0">Quando a saúde chegar perto do limite de ${A.limiar}%, os próximos passos aparecem aqui.</p></div>` + lista;
+    let h = '';
+    if (!A.entregue) {
+      h += `<div class="note ${est === 'AVALIAR' ? 'bad' : 'warn'}" id="a-pmsg">${est === 'AVALIAR' ? 'A bateria chegou ao limite. Siga os passos abaixo.' : 'A bateria está perto do limite. Dá para se preparar.'}</div>`;
+      h += `<div class="box" id="a-aviso"><h3>Aviso à concessionária</h3><p class="lbl" style="margin:0">${A.avisa ? 'Enviado à Concessionária Demo, com a sua autorização, para ela entrar em contato.' : 'Não enviado: você não autorizou o aviso. Pode mudar isso no painel ao lado.'}</p></div>`;
+    }
+    h += lista;
+    if (!A.entregue) {
+      const u = aUltima();
+      h += `<div class="box"><h3>2 · Diagnóstico no ponto de coleta</h3>${A.diag ? `<div class="note ok" id="a-diag">Diagnóstico: <b>${A.diag.soh}%</b>${J.divergencia(A.diag.ref, A.diag.soh) > 5 ? `. Difere da leitura do app (${A.diag.ref}%): vale o do ponto de coleta.` : '.'}<br>Destino sugerido: <b>${A.diag.destino === 'SEGUNDA_VIDA' ? 'segunda vida' : 'reciclagem'}</b> (regra: segunda vida a partir de ${J.PARAMS.soh_min_segunda_vida}%).</div>`
+        : `<label class="lbl" for="a-dv">Saúde medida no ponto (%)</label><input type="number" id="a-dv" min="0" max="100" value="${u.soh}"><button class="btn" id="a-fdiag">Fazer diagnóstico (simulado)</button>`}</div>
+        <div class="box"><h3>3 · Entregar a bateria</h3><p class="lbl" style="margin:0">A entrega só vale quando o ponto de coleta aceita.</p><button class="btn" id="a-entrega" ${A.diag ? '' : 'disabled'}>Entregar no ponto escolhido</button></div>`;
+    } else {
+      h += `<div class="note ok" id="a-fim">Entregue e aceita por ${PONTOS_COLETA.find(p => p.id === A.ponto).nome}. Você ganhou ${J.pontos(A.acoes)} pontos.</div><button class="btn" id="a-ir">Ver o que acontece depois (aba Simulação)</button>`;
+    }
+    return h;
+  }
+  function appPhone() {
+    if (!A) return;
+    const ph = $('a-ph'); if (!ph) return;
+    const t = A.tela, body = t === 'inicio' ? telaInicio() : t === 'historico' ? telaHistorico() : telaPassos();
+    ph.innerHTML = `<div class="phone" role="group" aria-label="Simulação do aplicativo do proprietário"><div class="top"><b>Minha Bateria</b><span class="tg">SIMULAÇÃO</span><span class="lbl" id="a-dono">Dono ${A.dono}</span></div>
+      <div class="body" id="a-body">${body}</div>
+      <nav>${[['inicio', 'Início'], ['historico', 'Histórico'], ['passos', 'Próximos passos']].map(([k, n]) => `<button data-t="${k}" ${t === k ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav></div>`;
+    const sl = $('a-anos'); if (sl) { sl.min = A.piso; if (+sl.value < A.piso) sl.value = A.piso; $('a-anos-v').textContent = (A.compra + A.anos) + ' (' + fmt(A.anos, 1) + ' anos de uso)'; }
+    ph.querySelectorAll('nav button').forEach(b => b.onclick = () => { A.tela = b.dataset.t; appPhone(); });
+    ph.querySelectorAll('input[name=a-ponto]').forEach(r => r.onchange = () => { A.ponto = r.value; });
+    const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+    on('a-ler', async () => { const v = Math.max(0, Math.min(100, +$('a-val').value || 0)); A.piso = A.anos; A.leituras.push({ anos: A.anos, soh: v, fonte: A.fonte }); A.acoes.push('LEITURA'); appPhone(); });
+    on('a-vender', async () => { A.nTransf++; A.transf = { codigo: J.codigoTransferencia(A.nTransf), aceita: false };
+      await aEv('TRANSFERENCIA_INICIADA', { de: 'Dono ' + A.dono, para: '(comprador)', leitura_ref_pct: aUltima().soh, codigo: A.transf.codigo }); appPhone(); });
+    on('a-aceita', async () => { const velho = A.dono; A.dono++; await aEv('TRANSFERENCIA_ACEITA', { de: 'Dono ' + velho, para: 'Dono ' + A.dono, leitura_ref_pct: aUltima().soh });
+      A.transf = null; A.acoes = []; A.diag = null; appPhone(); });
+    on('a-ver', async () => { appVerif = await J.verificar(A.cadeia, sha); appPhone(); });
+    on('a-fdiag', async () => { const v = Math.max(0, Math.min(100, +$('a-dv').value || 0)); A.piso = A.anos;
+      const ref = aUltima().soh; A.leituras.push({ anos: A.anos, soh: v, fonte: 'DIAGNOSTICO' }); A.diag = { soh: v, ref, destino: J.triagem(v, J.PARAMS.soh_min_segunda_vida) }; A.acoes.push('DIAGNOSTICO'); appPhone(); });
+    on('a-entrega', async () => { const p = PONTOS_COLETA.find(x => x.id === A.ponto);
+      await aEv('RETIRADA', { de: 'Dono ' + A.dono, para: p.nome, diagnostico_pct: A.diag.soh, destino_sugerido: A.diag.destino });
+      await aEv('ENTREGA_ACEITA', { de: 'Dono ' + A.dono, para: p.nome }); A.acoes.push('ENTREGA_ACEITA'); A.entregue = true; appPhone(); });
+    on('a-ir', () => mostrar('simples'));
+  }
+  async function app() {
+    const el = $('app');
+    if (!appPronto) {
+      appPronto = true;
+      el.innerHTML = `<div class="note warn" style="margin:0 0 14px" role="note"><b>Isto é uma simulação do aplicativo do proprietário, não o aplicativo.</b> Dados fictícios. A curva de saúde é só uma forma ilustrativa e a nota fiscal é de mentira.</div>
+      <div class="appgrid"><div id="a-ph"></div>
+      <div class="card panel"><h2>Painel da demonstração</h2><p class="sub">Mexa aqui e veja o celular reagir. Isto não faz parte do aplicativo: é o controle da simulação.</p>
+        <div class="fld"><b>Modelo do carro</b><select id="a-modelo">${J.MODELOS.map(m => `<option value="${m.id}" ${m.id === 'dolphin' ? 'selected' : ''}>${m.nome} · ${fmt(m.kwh)} kWh</option>`).join('')}</select></div>
+        <div class="fld"><b>Tempo: <span id="a-anos-v"></span></b><input type="range" id="a-anos" min="0" max="12" step="0.5" value="0" aria-label="Anos desde a compra"><div class="lbl">Só avança: o histórico não volta atrás. Para recomeçar, use o botão abaixo.</div></div>
+        <div class="fld"><b>Limite de alerta: <span id="a-lim-v">80</span>%</b><input type="range" id="a-lim" min="70" max="90" step="1" value="80" aria-label="Limite de alerta"><div class="lbl">Configurável. A troca no carro costuma ocorrer entre 70% e 80% de saúde.</div></div>
+        <div class="fld"><b>Como a leitura chega ao app</b>
+          ${Object.keys(J.FONTES_LEITURA).filter(k => k !== 'DIAGNOSTICO').map(k => `<label class="r"><input type="radio" name="a-fonte" value="${k}" ${k === 'MONTADORA' ? 'checked' : ''}> ${J.FONTES_LEITURA[k].rotulo}${k === 'MONTADORA' ? ' (automática)' : ''}</label>`).join('')}</div>
+        <div class="fld"><label class="r"><input type="checkbox" id="a-avisa" checked> O dono autoriza avisar a concessionária</label></div>
+        <button class="btn sec" id="a-reset" style="margin-left:0">Recomeçar</button>
+        <h3 class="sec-t">O que esta simulação mostra</h3>
+        <ul><li><b>Origem da leitura:</b> cada número tem um selo. Digitada pelo dono confia-se menos; enviada pela montadora, mais; o diagnóstico no ponto de coleta é o que vale para decidir o destino.</li>
+        <li><b>O histórico fica com o carro:</b> ao vender, o novo dono herda a linha do carro. Os pontos ficam com a pessoa.</li>
+        <li><b>Só ação verificada pontua:</b> enviar leitura não dá ponto, para ninguém ganhar pontos inventando dado.</li>
+        <li><b>Leitura antiga atrapalha:</b> com leitura digitada e sem registro novo, o alerta chega tarde. Por isso a integração com a montadora importa.</li></ul>
+        <p class="src">Contexto: a norma técnica global da ONU sobre durabilidade de baterias (GTR 22) exige que o fabricante deixe a saúde da bateria acessível ao usuário, por porta de diagnóstico ou atualização remota. Não verifiquei se o Brasil adotou. Fontes: <a href="https://www.horiba.com/ind/mobility/applications/emissions-performance-and-durability/exhaust-emissions/gtr-no22" target="_blank" rel="noopener">HORIBA</a>, <a href="https://globalautoregs.com/documents/43184" target="_blank" rel="noopener">GlobalAutoRegs</a>.</p>
+      </div></div>`;
+      $('a-modelo').onchange = async e => { await appIniciar(e.target.value); $('a-anos').value = 0; appPhone(); };
+      $('a-anos').oninput = e => { A.anos = +e.target.value; aAuto(); appPhone(); };
+      $('a-lim').oninput = e => { A.limiar = +e.target.value; $('a-lim-v').textContent = A.limiar; appPhone(); };
+      el.querySelectorAll('input[name=a-fonte]').forEach(r => r.onchange = () => { A.fonte = r.value; aAuto(); appPhone(); });
+      $('a-avisa').onchange = e => { A.avisa = e.target.checked; appPhone(); };
+      $('a-reset').onclick = async () => { await appIniciar('dolphin'); $('a-modelo').value = 'dolphin'; $('a-anos').value = 0; $('a-lim').value = 80; $('a-lim-v').textContent = 80; $('a-avisa').checked = true; el.querySelector('input[name=a-fonte][value=MONTADORA]').checked = true; A.limiar = 80; A.fonte = 'MONTADORA'; A.avisa = true; appPhone(); };
+      await appIniciar('dolphin');
+    }
+    appPhone();
+  }
+
+  // ---------- Ciclo fechado: livro de custódia (SIMULAÇÃO) ----------
+  const ROT_STATUS = { FECHADO: 'Fechado', ENCERRADO_COM_LACUNA: 'Encerrado com lacuna', PARADO: 'Parado', EM_TRANSITO: 'Em trânsito', EM_USO: 'Em uso no carro', EM_CURSO: 'Em curso' };
+  const ROT_ACAO = { FABRICADA: 'registrar a fabricação', ENTREGA: 'registrar a entrega', ACEITE: 'aceitar o recebimento', BALANCO: 'registrar o balanço elementar' };
+  const DICA_STATUS = { FECHADO: 'Todas as passagens aceitas, balanço feito e nenhuma lacuna maior que o limite.', ENCERRADO_COM_LACUNA: 'Tudo aceito, mas houve intervalo maior que o limite: não conta como fechado até alguém explicar.', PARADO: 'Passou mais tempo que o limite sem nenhuma ação. A bateria está parada com quem tem a próxima ação.', EM_TRANSITO: 'Alguém entregou e o outro lado ainda não aceitou. A custódia continua com quem entregou.', EM_USO: 'A bateria está no carro com o dono. O tempo de uso não conta como lacuna.', EM_CURSO: 'Em andamento, dentro do prazo.' };
+  let C = null, cPronto = false;
+  const cEvs = () => C.cadeia.map(e => ({ tipo: e.tipo, ...e.dados }));
+  const cHoje = () => (C.cadeia.length ? C.cadeia[C.cadeia.length - 1].dados.dia : 0) + C.parado;
+  const cEst = () => J.estadoCiclo(cEvs(), { lacuna_max_dias: C.x, hoje: cHoje() });
+  const cEv = (tipo, passo, extra) => J.anexar(C.cadeia, sha, tipo, C.serie, { passo, dia: C.dia, ...extra });
+  async function cIniciar(modeloId) {
+    const keep = C ? { x: C.x, dias: C.dias, anosUso: C.anosUso, papel: C.papel } : { x: 90, dias: 7, anosUso: 10, papel: 'REGULADOR' };
+    C = { modeloId, serie: 'PACK-DEMO-0042', cadeia: [], dia: 0, parado: 0, verif: null, ...keep };
+  }
+  async function cAvancar() {
+    const st = cEst(), pr = st.prox; if (!pr) return;
+    const m = J.MODELOS.find(x => x.id === C.modeloId);
+    if (pr.acao === 'FABRICADA') { C.dia = 0; await cEv('FABRICADA', -1, { por: J.NOME_ATOR.FABRICANTE, quimica: m.quimica, kwh: m.kwh }); }
+    else {
+      C.dia += pr.acao === 'ENTREGA' && pr.passo === 3 ? Math.round(C.anosUso * 365) : C.dias;
+      if (pr.acao === 'BALANCO') await cEv('BALANCO', 6, { resp: 'RECICLADOR', resumo: 'balanço elementar Li, Ni, Co, Mn e grafite (simulado)' });
+      else { const p = J.PASSOS[pr.passo]; await cEv(pr.acao, pr.passo, { de: J.NOME_ATOR[p.de], para: J.NOME_ATOR[p.para], doc: p.doc }); }
+    }
+    C.parado = 0; C.verif = null;
+  }
+  function cPassos(st) {
+    const ev = cEvs(), has = (tipo, passo) => ev.find(e => e.tipo === tipo && e.passo === passo);
+    const lin = [{ rot: 'Fabricada e registrada', ator: 'FABRICANTE', tipo: 'FABRICADA', passo: -1 }];
+    J.PASSOS.forEach((p, k) => { if (k === 6) lin.push({ rot: 'Balanço elementar (Li, Ni, Co, Mn, grafite)', ator: 'RECICLADOR', tipo: 'BALANCO', passo: 6 }); lin.push({ rot: J.NOME_ATOR[p.de] + ' → ' + J.NOME_ATOR[p.para], sub: p.doc, passo: k, tipo: 'PASSO' }); });
+    return lin.map(l => {
+      let marca, txt, cls = '';
+      if (l.tipo === 'PASSO') {
+        const a = has('ACEITE', l.passo), e = has('ENTREGA', l.passo);
+        if (a) { marca = '✓'; txt = `Aceito no dia ${a.dia}`; } else if (e) { marca = '⏳'; txt = `Em trânsito desde o dia ${e.dia}: falta o aceite`; cls = 'warn'; }
+        else if (st.prox && st.prox.passo === l.passo) { marca = '●'; txt = 'Próxima ação: ' + J.NOME_ATOR[st.prox.resp]; cls = 'now'; } else { marca = '☐'; txt = 'Aguardando'; }
+      } else { const x = has(l.tipo, l.passo); if (x) { marca = '✓'; txt = `Feito no dia ${x.dia}`; } else if (st.prox && st.prox.acao === l.tipo) { marca = '●'; txt = 'Próxima ação: ' + J.NOME_ATOR[st.prox.resp]; cls = 'now'; } else { marca = '☐'; txt = 'Aguardando'; } }
+      return `<div class="opt crow ${cls}"><b aria-hidden="true" style="width:20px">${marca}</b><div><b>${l.rot}</b>${l.sub ? `<span class="lbl"> · ${l.sub} (simulado)</span>` : ''}<br><span class="lbl">${txt}</span></div></div>`;
+    }).join('');
+  }
+  function cFrota() {
+    const fr = J.frotaSintetica(), ind = J.indicadores(fr, { lacuna_max_dias: C.x });
+    const ordem = ['FECHADO', 'EM_USO', 'EM_CURSO', 'EM_TRANSITO', 'PARADO', 'ENCERRADO_COM_LACUNA'];
+    const cor = { FECHADO: 'var(--co)', EM_USO: 'var(--li)', EM_CURSO: 'var(--ot)', EM_TRANSITO: 'var(--mn)', PARADO: 'var(--ni)', ENCERRADO_COM_LACUNA: 'var(--gr)' };
+    const barra = ordem.filter(k => ind.porStatus[k]).map(k => `<i style="width:${100 * ind.porStatus[k] / ind.total}%;background:${cor[k]}" title="${ROT_STATUS[k]}: ${ind.porStatus[k]}"></i>`).join('');
+    const leg = ordem.filter(k => ind.porStatus[k]).map(k => `<span class="lbl" style="margin-right:12px"><i style="display:inline-block;width:10px;height:10px;background:${cor[k]};border-radius:2px"></i> ${ROT_STATUS[k]}: ${ind.porStatus[k]}</span>`).join('');
+    const pend = J.ATORES.filter(a => ind.porAtor[a]).map(a => `<tr><td>${J.NOME_ATOR[a]}</td><td style="text-align:right">${ind.porAtor[a]}</td></tr>`).join('');
+    const linhas = ind.abertos.map(a => `<tr><td>${a.id}</td><td>${ROT_STATUS[a.status]}</td><td>${a.resp ? J.NOME_ATOR[a.resp] + ': ' + ROT_ACAO[a.acao] : 'explicar a lacuna'}</td><td style="text-align:right">${a.parado > 9999 ? '—' : a.parado}</td></tr>`).join('');
+    return `<h2>Frota fictícia: indicadores do regulador</h2><p class="sub">12 baterias inventadas, cada uma parada num ponto. Mude o limite de dias e veja o painel reagir.</p>
+      <div class="big" id="c-pct">${ind.pct}%</div><div class="lbl" id="c-pct-l">de ciclos fechados (${ind.fechados} de ${ind.total})</div>
+      <div class="gauge" style="display:flex;overflow:hidden" role="img" aria-label="Distribuição dos ciclos por situação">${barra}</div><div style="margin-top:6px">${leg}</div>
+      <h3 class="sec-t">Quem tem ação pendente</h3><table class="tb" id="c-pend"><tbody>${pend}</tbody></table>
+      <h3 class="sec-t">Ciclos abertos</h3><div style="overflow:auto"><table class="tb" id="c-abertos"><thead><tr><th>Bateria</th><th>Situação</th><th>Quem age</th><th style="text-align:right">Dias parada</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <p class="lbl">"Dias parada" não vale para baterias em uso no carro (—). Dados sintéticos.</p>`;
+  }
+  function cQR(seed) { let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let s = ''; for (let i = 0; i < 49; i++) { h = (h * 1103515245 + 12345) >>> 0; const x = i % 7, y = Math.floor(i / 7); if ((x < 3 && y < 3) || h & 0x10000) s += `<rect x="${x * 12}" y="${y * 12}" width="11" height="11" fill="var(--ink)"/>`; } return `<svg viewBox="0 0 84 84" width="84" height="84" role="img" aria-label="QR de demonstração, não leva a lugar nenhum">${s}</svg>`; }
+  function cMain() {
+    const st = cEst(), ev = cEvs(), m = J.MODELOS.find(x => x.id === C.modeloId), vis = J.visivelPara(ev, C.papel), pp = J.paginaPublica(m, st);
+    const proximo = st.prox ? `<button class="btn" id="c-go">${J.NOME_ATOR[st.prox.resp]}: ${ROT_ACAO[st.prox.acao]}</button>` : '';
+    const nomeEv = e => e.tipo === 'FABRICADA' ? 'Fabricada' : e.tipo === 'BALANCO' ? 'Balanço elementar' : (e.tipo === 'ENTREGA' ? 'Entrega' : 'Aceite') + ': ' + e.de + ' → ' + e.para;
+    const lista = vis.map(e => `<div class="ev"><b>${nomeEv(e)}</b>dia ${e.dia}${e.doc ? ' · ' + e.doc : ''}</div>`).join('') || '<p class="lbl">Nenhum evento visível para este papel.</p>';
+    const papeis = ['REGULADOR', 'AUDITOR', ...J.ATORES, 'PUBLICO'].map(k => `<option value="${k}" ${C.papel === k ? 'selected' : ''}>${J.NOME_ATOR[k]}</option>`).join('');
+    const lac = st.lacunas.length ? `<div class="note warn" id="c-lac">${st.lacunas.map(l => `Intervalo de ${l.dias} dias${l.aberta ? ' sem ação até agora' : ''}, maior que o limite de ${C.x}.`).join('<br>')}</div>` : '';
+    return `<div class="card"><h2>Uma bateria, do fabricante ao fabricante</h2>
+      <p class="sub">${m.nome} · série ${C.serie}. Cada passagem tem duas pontas: quem entrega registra, quem recebe aceita.</p>
+      <div class="note ${st.fechado ? 'ok' : st.status === 'EM_CURSO' || st.status === 'EM_USO' ? 'ok' : 'warn'}" id="c-status" role="status"><b>${ROT_STATUS[st.status]}.</b> ${DICA_STATUS[st.status]}${st.prox ? '' : ''} Custódia agora: <b>${J.NOME_ATOR[st.custodio]}</b>.</div>${lac}
+      <div id="c-passos">${cPassos(st)}</div>${proximo}
+      <button class="btn sec" id="c-tudo" style="margin-left:0;margin-top:8px" ${st.prox ? '' : 'disabled'}>Rodar o ciclo inteiro</button>
+      <button class="btn sec" id="c-ver" style="margin-left:6px;margin-top:8px" ${C.cadeia.length ? '' : 'disabled'}>Verificar os registros</button>${C.verif ? `<div class="note ${C.verif.ok ? 'ok' : 'bad'}" id="c-verif">${C.verif.ok ? `Registros íntegros (${C.verif.total}).` : 'Registro alterado detectado.'}</div>` : ''}</div>
+      <div class="card"><h2>Quem vê o quê</h2><p class="sub">Cada ator vê os eventos em que foi parte e os vizinhos imediatos. Regulador e auditor veem tudo, só em leitura. O público vê só a página do QR.</p>
+        <label class="lbl" for="c-papel">Ver como</label><select id="c-papel">${papeis}</select><div style="margin-top:8px" id="c-vis">${C.papel === 'PUBLICO' ? '<div class="note">O público não vê eventos. Só a página do QR (abaixo).</div>' : `<div class="lbl" id="c-vis-n">${vis.length} de ${ev.length} eventos visíveis</div>` + lista}</div></div>
+      <div class="card"><h2>Minha bateria: página do QR</h2><div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><div>${cQR(C.serie)}<div class="lbl" style="max-width:100px">QR de demonstração</div></div>
+        <div id="c-pub" style="flex:1;min-width:200px"><b>${pp.modelo}</b><div class="lbl">Bateria ${pp.quimica} · ${fmt(pp.kwh)} kWh</div><div style="margin:8px 0"><b>Ciclo:</b> ${pp.ciclo}<br><b>Etapa:</b> ${pp.etapa}</div><div class="note warn" style="margin:0">${pp.orientacao}</div><div class="lbl" style="margin-top:6px">Onde levar: ${pp.ondeLevar.join(', ')}.</div></div></div>
+        <p class="lbl">Sem nenhum dado pessoal: nem do dono, nem do comprador. A lista de campos desta página é fechada.</p></div>`;
+  }
+  function cRender() {
+    if (!C) return;
+    $('c-main').innerHTML = cMain(); $('c-frota').innerHTML = cFrota();
+    const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+    on('c-go', async () => { await cAvancar(); cRender(); });
+    on('c-tudo', async () => { let n = 0; while (cEst().prox && n++ < 30) await cAvancar(); cRender(); });
+    on('c-ver', async () => { C.verif = await J.verificar(C.cadeia, sha); cRender(); });
+    if ($('c-papel')) $('c-papel').onchange = e => { C.papel = e.target.value; cRender(); };
+    $('c-x-v').textContent = C.x; $('c-d-v').textContent = C.dias; $('c-u-v').textContent = C.anosUso; $('c-p-v').textContent = C.parado;
+  }
+  async function ciclo() {
+    const el = $('ciclo');
+    if (!cPronto) {
+      cPronto = true;
+      el.innerHTML = `<div class="note warn" style="margin:0 0 14px" role="note"><b>Simulação do livro de custódia, não o sistema real.</b> Dados fictícios; os documentos (nota fiscal, MTR) são de mentira. O livro real ainda não está no banco.</div>
+      <div class="appgrid"><div id="c-main"></div><div><div class="card panel"><h2>Painel da demonstração</h2><p class="sub">Controle da simulação, fora do sistema.</p>
+        <div class="fld"><b>Modelo</b><select id="c-modelo">${J.MODELOS.map(m => `<option value="${m.id}" ${m.id === 'dolphin' ? 'selected' : ''}>${m.nome}</option>`).join('')}</select></div>
+        <div class="fld"><b>Limite de dias sem ação: <span id="c-x-v"></span></b><input type="range" id="c-x" min="5" max="180" step="5" value="90" aria-label="Limite de dias"><div class="lbl">Configurável. 90 é premissa do demonstrador; valem para o painel da frota também.</div></div>
+        <div class="fld"><b>Dias até a próxima ação: <span id="c-d-v"></span></b><input type="range" id="c-d" min="1" max="200" step="1" value="7" aria-label="Dias até a próxima ação"><div class="lbl">Acima do limite, o intervalo vira lacuna.</div></div>
+        <div class="fld"><b>Anos de uso no carro: <span id="c-u-v"></span></b><input type="range" id="c-u" min="1" max="12" step="1" value="10" aria-label="Anos de uso"><div class="lbl">Faixa do artigo: 8 a 12 anos. Não conta como lacuna.</div></div>
+        <div class="fld"><b>Dias parada agora: <span id="c-p-v"></span></b><input type="range" id="c-p" min="0" max="200" step="1" value="0" aria-label="Dias parada agora"><div class="lbl">Simula passar o tempo sem nenhuma ação.</div></div>
+        <button class="btn sec" id="c-reset" style="margin-left:0">Recomeçar</button></div>
+        <div class="card" id="c-frota"></div></div></div>`;
+      $('c-modelo').onchange = async e => { await cIniciar(e.target.value); cRender(); };
+      $('c-x').oninput = e => { C.x = +e.target.value; cRender(); };
+      $('c-d').oninput = e => { C.dias = +e.target.value; cRender(); };
+      $('c-u').oninput = e => { C.anosUso = +e.target.value; cRender(); };
+      $('c-p').oninput = e => { C.parado = +e.target.value; cRender(); };
+      $('c-reset').onclick = async () => { C = null; await cIniciar('dolphin'); $('c-modelo').value = 'dolphin'; $('c-x').value = 90; $('c-d').value = 7; $('c-u').value = 10; $('c-p').value = 0; cRender(); };
+      await cIniciar('dolphin');
+    }
+    cRender();
+  }
+
+  function mostrar(a) {
+    aba = a; $('intro').classList.toggle('hide', a !== 'intro'); $('simples').classList.toggle('hide', a !== 'simples'); $('tecnico').classList.toggle('hide', a !== 'tecnico'); $('app').classList.toggle('hide', a !== 'app'); $('ciclo').classList.toggle('hide', a !== 'ciclo');
+    ['intro', 'simples', 'app', 'ciclo', 'tecnico'].forEach(k => $('t-' + k).setAttribute('aria-selected', a === k));
+    if (a === 'tecnico') tecnico(); else if (a === 'simples') stage(); else if (a === 'app') app(); else if (a === 'ciclo') ciclo(); else introducao();
+  }
+  $('t-intro').onclick = () => mostrar('intro'); $('t-simples').onclick = () => mostrar('simples'); $('t-app').onclick = () => mostrar('app'); $('t-ciclo').onclick = () => mostrar('ciclo'); $('t-tecnico').onclick = () => mostrar('tecnico');
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'totec') mostrar('tecnico'); });
+  S = novo(); mostrar('intro');
+})();
+</script>
+</body>
+</html>
