@@ -13,29 +13,25 @@
   --bg:#faf7f1; --surface:#ffffff; --line:#e2dbcd; --ink:#1f2a24; --ink2:#4f5a54; --accent:#b04d29; --accent-ink:#ffffff; --accent-bg:rgba(176,77,41,.09);
   --li:#257de0; --ni:#f47230; --co:#00b894; --mn:#f2a600; --gr:#ee7fac; --ot:#b8bfca;
   --ok:#2e6f56; --ok-bg:#e4f0ea; --warn:#8a6410; --warn-bg:#fbf0d6; --bad:#b91c1c; --bad-bg:#fde8e7;
-  --banner:#fff3d6; --banner-ink:#5c3d00;
+  --banner:#fff3d6; --banner-ink:#5c3d00; --side:#f3eee4;
 }
 @media (prefers-color-scheme: dark) { :root {
   color-scheme: dark;
   --bg:#141a17; --surface:#1f2a24; --line:#34423a; --ink:#f4efe6; --ink2:#b9c2bb; --accent:#e0764a; --accent-ink:#1f2a24; --accent-bg:rgba(224,118,74,.14);
   --li:#338ced; --ni:#e76624; --co:#00a888; --mn:#d28e05; --gr:#e24d8b; --ot:#566070;
   --ok:#5fd16f; --ok-bg:#16301b; --warn:#f2c14e; --warn-bg:#3a2e10; --bad:#ff8a84; --bad-bg:#3b1a19;
-  --banner:#3a2e10; --banner-ink:#f2d58a;
+  --banner:#3a2e10; --banner-ink:#f2d58a; --side:#101512;
 } }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-.wrap { max-width:980px; margin:0 auto; padding:16px 16px 56px; }
 .banner { background:var(--banner); color:var(--banner-ink); border-radius:10px; padding:10px 14px; font-size:14px; margin-bottom:16px; }
 h1, .card h2 { font-family:Sora,system-ui,sans-serif; font-weight:500; letter-spacing:-.01em; }
 .brand { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
 .brand .wm { font:500 28px/1 Sora,system-ui,sans-serif; letter-spacing:-.03em; color:var(--ink); } .brand .wm span { color:var(--accent); }
 .brand .tag { color:var(--ink2); font-size:14px; margin-left:4px; } @media (max-width:520px){ .brand .tag { display:none; } }
 .brand .b-body { stroke:var(--ink); } .brand .b-nub { fill:var(--ink); } .brand .b-soil { fill:var(--accent); }
-h1 { font-size:26px; line-height:1.2; margin:0 0 6px; }
+h1 { font-size:32px; line-height:1.15; margin:4px 0 8px; }
 .lead { color:var(--ink2); margin:0 0 16px; max-width:70ch; }
-.tabs { display:inline-flex; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:16px; }
-.tabs button { border:0; background:none; color:var(--ink2); padding:8px 16px; border-radius:8px; font:inherit; cursor:pointer; }
-.tabs button[aria-selected="true"] { background:var(--accent); color:var(--accent-ink); font-weight:600; }
 .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; padding:0; list-style:none; }
 .steps button { border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; font:inherit; font-size:14px; cursor:pointer; }
 .steps button[aria-current="step"] { border-color:var(--accent); color:var(--ink); font-weight:600; box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent); }
@@ -102,7 +98,6 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
 .src { font-size:13px; color:var(--ink2); } .src a { color:var(--accent); }
 .sechead { margin:26px 0 6px; font-size:19px; } .sechead:first-child { margin-top:0; }
 
-.tabs { max-width:100%; flex-wrap:wrap; }
 .appgrid { display:grid; grid-template-columns:380px 1fr; gap:22px; align-items:start; } @media (max-width:880px) { .appgrid { grid-template-columns:1fr; } } .appgrid > * { min-width:0; }
 .phone { width:360px; max-width:100%; height:700px; margin:0 auto; border:10px solid var(--ink); border-radius:38px; background:var(--bg); overflow:hidden; display:flex; flex-direction:column; }
 @media (max-width:420px) { .phone { height:640px; border-width:6px; border-radius:26px; } }
@@ -124,46 +119,132 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
 .tb { width:100%; border-collapse:collapse; font-size:14px; } .tb th, .tb td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); } .tb th { font-size:12px; color:var(--ink2); }
 #ciclo .ev { border-left:3px solid var(--line); padding:2px 0 8px 10px; margin-left:4px; font-size:13px; } #ciclo .ev b { display:block; font-size:14px; }
 #ciclo .card { margin-bottom:16px; } #c-main .btn { margin-top:10px; }
+/* ---------- Layout com barra lateral ---------- */
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.shell { display:grid; grid-template-columns:248px minmax(0,1fr); min-height:100vh; }
+.side { position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto; background:var(--side); border-right:1px solid var(--line); padding:20px 14px 14px; display:flex; flex-direction:column; gap:14px; z-index:30; }
+.content { min-width:0; }
+.main { max-width:1080px; padding:30px 36px 64px; }
+.topbar, .scrim { display:none; }
+.side .brand { margin:0 6px; color:inherit; text-decoration:none; }
+.side .brand .wm { font-size:26px; }
+.search { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink2); font:inherit; font-size:14px; cursor:pointer; text-align:left; }
+.search span { flex:1; }
+.search:hover { border-color:var(--accent); }
+kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid var(--line); border-radius:5px; padding:1px 6px; color:var(--ink2); background:var(--bg); }
+.nav { display:flex; flex-direction:column; gap:2px; flex:1; }
+.grp { margin:18px 0 4px 12px; font-size:12px; color:var(--ink2); letter-spacing:.02em; }
+.ni { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:var(--ink2); text-decoration:none; font-size:15px; border-left:3px solid transparent; }
+.ni:hover { background:color-mix(in srgb,var(--ink) 6%,transparent); color:var(--ink); }
+.ni[aria-current="page"] { background:var(--accent-bg); color:var(--ink); font-weight:600; border-left-color:var(--accent); }
+.ni[aria-current="page"] .ic { color:var(--accent); }
+.ic { flex:none; }
+.side-foot { display:flex; gap:10px; align-items:center; padding:12px 6px 0; border-top:1px solid var(--line); font-size:13px; color:var(--ink2); }
+.side-foot b { display:block; color:var(--ink); font-size:13px; } .side-foot small { font-size:12px; }
+.side-foot .dot { width:8px; height:8px; border-radius:50%; background:var(--warn); flex:none; margin:0 4px; }
+
+/* ---------- Painel Início ---------- */
+.hero { background-color:var(--surface); background-image:linear-gradient(115deg,transparent 64%,color-mix(in srgb,var(--accent) 7%,transparent) 64.2%); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.hero-top { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:28px; padding:26px 28px 22px; align-items:center; }
+.eyebrow { display:flex; align-items:center; gap:6px; color:var(--accent); font-size:14px; font-weight:600; margin-bottom:10px; }
+.hero-h { font:500 34px/1.15 Sora,system-ui,sans-serif; letter-spacing:-.02em; margin:0 0 10px; }
+.hero .lead { margin:0 0 18px; }
+.hero-cta { display:flex; gap:10px; flex-wrap:wrap; } .hero-cta .btn, .hero-cta .btn.sec { margin:0; }
+.hero-n { font:500 64px/1 Sora,system-ui,sans-serif; letter-spacing:-.03em; } .hero-n small { font-size:28px; margin-left:4px; color:var(--ink2); }
+.dashes { display:flex; gap:6px; margin:12px 0 8px; } .dashes i { flex:1; height:5px; border-radius:3px; background:var(--line); } .dashes i.on { background:var(--accent); }
+.hero-strip { display:flex; align-items:center; gap:10px; padding:12px 28px; border-top:1px solid var(--line); font-size:14px; } .hero-strip span { flex:1; } .hero-strip .ic { color:var(--accent); }
+.btn.sm { margin:0; padding:7px 16px; font-size:14px; }
+.sec-h { font:500 20px/1.2 Sora,system-ui,sans-serif; margin:30px 0 12px; }
+.sumgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+.sum { text-align:left; font:inherit; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; cursor:pointer; display:flex; flex-direction:column; gap:6px; }
+.sum:hover { border-color:var(--accent); }
+.sum .t { display:flex; align-items:center; gap:8px; color:var(--ink2); font-size:14px; } .sum .t .chev { margin-left:auto; }
+.sum b { font:500 28px/1.15 Sora,system-ui,sans-serif; letter-spacing:-.01em; } .sum .d { color:var(--ink2); font-size:14px; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line); }
+.stats > div { padding:16px 20px 4px 0; } .stats > div + div { padding-left:24px; border-left:1px solid var(--line); }
+.stats b { display:block; font:500 40px/1.1 Sora,system-ui,sans-serif; margin-top:4px; } .stats b small { font:400 14px system-ui,sans-serif; color:var(--ink2); margin-left:8px; }
+.nextrow { display:flex; justify-content:flex-end; margin-top:18px; } .nextrow .btn.sec { margin:0; }
+#tecnico .card { overflow-x:auto; }
+#glossario dt:first-child { margin-top:0; } #glossario dt.flash { background:var(--accent-bg); border-radius:6px; padding:2px 8px; }
+
+/* ---------- Busca (Ctrl K) ---------- */
+.pal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.5); display:flex; justify-content:center; align-items:flex-start; padding:12vh 16px 16px; }
+.pal.hide { display:none; }
+.pal-box { width:560px; max-width:100%; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.35); overflow:hidden; }
+.pal-in { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); color:var(--ink2); }
+.pal-in input { flex:1; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:16px; }
+.pal ul { list-style:none; margin:0; padding:6px; max-height:50vh; overflow:auto; }
+.pal li { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:8px; cursor:pointer; color:var(--ink2); }
+.pal li span { line-height:1.3; } .pal li b { color:var(--ink); font-weight:600; display:block; font-size:15px; } .pal li small { font-size:12px; }
+.pal li[aria-selected="true"] { background:var(--accent-bg); } .pal li.none { cursor:default; }
+.pal-foot { padding:8px 16px; border-top:1px solid var(--line); font-size:12px; color:var(--ink2); display:flex; gap:14px; flex-wrap:wrap; }
+
+/* ---------- Ajustes de largura (conteúdo ao lado da barra) ---------- */
+@media (min-width:901px) and (max-width:1120px) { .appgrid { grid-template-columns:1fr; } }
+@media (min-width:901px) and (max-width:980px) { .two { grid-template-columns:1fr; } }
+
+/* ---------- Celular: barra lateral vira menu ---------- */
+@media (max-width:900px) {
+  .shell { grid-template-columns:1fr; }
+  .side { position:fixed; inset:0 auto 0 0; width:272px; transform:translateX(-100%); visibility:hidden; transition:transform .2s, visibility .2s; box-shadow:0 0 40px rgba(0,0,0,.3); }
+  .side.open { transform:none; visibility:visible; }
+  .scrim.open { display:block; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:25; }
+  .topbar { display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:20; padding:10px 14px; background:var(--bg); border-bottom:1px solid var(--line); }
+  .topbar .wm { font:500 22px/1 Sora,system-ui,sans-serif; letter-spacing:-.03em; flex:1; } .topbar .wm span { color:var(--accent); }
+  .topbar button { display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); cursor:pointer; }
+  .main { padding:18px 16px 56px; }
+  h1 { font-size:26px; }
+  .hero-top { grid-template-columns:1fr; padding:20px 18px; gap:20px; } .hero-strip { padding:12px 18px; } .hero-h { font-size:28px; }
+  .stats { grid-template-columns:1fr; } .stats > div, .stats > div + div { padding:12px 0; border-left:0; border-top:1px solid var(--line); } .stats > div:first-child { border-top:0; }
+  .search kbd, .pal-foot { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition:none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand"><svg width="40" height="40" viewBox="0 0 120 120" role="img" aria-label="Baterra"><path class="b-soil" d="M30 74 Q60 54 90 70 V104 Q90 110 84 110 H36 Q30 110 30 104 Z"/><circle cx="60" cy="42" r="9" fill="#f2b134"/><rect class="b-body" x="26" y="16" width="68" height="98" rx="18" fill="none" stroke-width="8"/><rect class="b-nub" x="48" y="6" width="24" height="10" rx="4"/></svg><span class="wm">ba<span>terra</span></span><span class="tag">a bateria que volta à terra</span></div>
-  <div class="banner" role="note"><b>Demonstração com dados fictícios.</b> Os pesos, percentuais dos metais e fatores de carbono são exemplos para mostrar o funcionamento. Nada aqui é certificação nem prova legal.</div>
-  <h1>A jornada de uma bateria</h1>
-  <p class="lead">Do dia em que o carro elétrico é comprado até a reciclagem: entenda o que é a bateria, por que ela vira um problema (e uma oportunidade) e depois simule o caminho dela, passo a passo.</p>
-
-  <div class="tabs" role="tablist">
-    <button role="tab" id="t-intro" aria-selected="true">Introdução</button>
-    <button role="tab" id="t-simples" aria-selected="false">Simulação</button>
-    <button role="tab" id="t-app" aria-selected="false">App do dono</button>
-    <button role="tab" id="t-ciclo" aria-selected="false">Ciclo fechado</button>
-    <button role="tab" id="t-tecnico" aria-selected="false">Visão técnica</button>
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="brand" href="#/inicio" aria-label="Baterra: ir para o início"><svg width="36" height="36" viewBox="0 0 120 120" role="img" aria-label="Baterra"><path class="b-soil" d="M30 74 Q60 54 90 70 V104 Q90 110 84 110 H36 Q30 110 30 104 Z"/><circle cx="60" cy="42" r="9" fill="#f2b134"/><rect class="b-body" x="26" y="16" width="68" height="98" rx="18" fill="none" stroke-width="8"/><rect class="b-nub" x="48" y="6" width="24" height="10" rx="4"/></svg><span class="wm">ba<span>terra</span></span></a>
+    <button class="search" id="open-pal" type="button" aria-keyshortcuts="Control+K"></button>
+    <nav class="nav" id="nav" aria-label="Seções do site"></nav>
+    <div class="side-foot"><span class="dot" aria-hidden="true"></span><div><b>Demonstração</b><small>dados fictícios</small></div></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="content">
+    <header class="topbar"><button id="menu" type="button" aria-label="Abrir o menu" aria-controls="side" aria-expanded="false"></button><span class="wm">ba<span>terra</span></span><button id="open-pal2" type="button" aria-label="Buscar"></button></header>
+    <main class="main">
+      <div class="banner" role="note"><b>Demonstração com dados fictícios.</b> Os pesos, percentuais dos metais e fatores de carbono são exemplos para mostrar o funcionamento. Nada aqui é certificação nem prova legal.</div>
+      <div id="p-head"></div>
+      <div id="p-inicio" class="hide"></div>
+      <div id="intro" class="hide"></div>
+      <div id="simples" class="hide">
+        <ol class="steps" id="steps"></ol>
+        <div class="card" id="stage"></div>
+      </div>
+      <div id="app" class="hide"></div>
+      <div id="ciclo" class="hide"></div>
+      <div id="tecnico" class="hide"></div>
+      <div id="glossario" class="hide"><div class="card"><dl>
+      <dt id="g-0">Saúde da bateria (SoH)</dt><dd>Quanto da capacidade original ela ainda segura. 100% é como nova; 55% segura pouco mais da metade.</dd>
+      <dt id="g-1">Segunda vida</dt><dd>Usar uma bateria que já não serve ao carro para tarefas mais leves, como guardar energia solar em uma loja.</dd>
+      <dt id="g-2">Reciclagem e “pó preto” (massa negra)</dt><dd>Ao triturar baterias, sobra um pó escuro que concentra os metais valiosos. É dele que se recupera lítio, níquel, cobalto e manganês.</dd>
+      <dt id="g-3">LFP e NMC</dt><dd>Dois tipos de bateria. LFP não leva níquel nem cobalto. NMC leva níquel, manganês e cobalto.</dd>
+      <dt id="g-4">MTR e CDF</dt><dd>MTR é o manifesto, o papel que acompanha o material e registra o peso. CDF é o comprovante de que ele foi destinado e reciclado.</dd>
+      <dt id="g-5">Carbono evitado (CO₂e)</dt><dd>Emissão que se deixa de gerar ao recuperar um metal em vez de extraí-lo novo. Aqui é um número de exemplo.</dd>
+      <dt id="g-6">Dupla contagem</dt><dd>Reivindicar duas vezes o mesmo benefício. O sistema bloqueia: cada quilo de metal só pode valer uma vez.</dd>
+      <dt id="g-7">Registro encadeado (hash)</dt><dd>Cada anotação guarda uma “impressão digital” da anterior. Se alguém mexer em um registro antigo, a corrente quebra e o sistema mostra onde.</dd>
+    </dl></div></div>
+      <div class="nextrow" id="next"></div>
+      <p class="foot">As contas seguem as mesmas regras do banco de dados do projeto IGT-BUM. Os percentuais por tipo de bateria e os fatores de carbono são premissas ilustrativas, a serem trocadas por dados medidos em um piloto real.</p>
+    </main>
   </div>
-
-  <div id="intro" class="card"></div>
-  <div id="simples" class="hide">
-    <ol class="steps" id="steps"></ol>
-    <div class="card" id="stage"></div>
+</div>
+<div class="pal hide" id="pal" role="dialog" aria-modal="true" aria-label="Buscar no site">
+  <div class="pal-box">
+    <div class="pal-in"><span id="pal-ic"></span><input id="pal-q" type="text" placeholder="Buscar páginas e termos…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"></div>
+    <ul id="pal-list" role="listbox"></ul>
+    <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
   </div>
-  <div id="app" class="hide"></div>
-  <div id="ciclo" class="hide"></div>
-  <div id="tecnico" class="hide"></div>
-
-  <details>
-    <summary>Glossário: o que significam estas palavras</summary>
-    <dl>
-      <dt>Saúde da bateria (SoH)</dt><dd>Quanto da capacidade original ela ainda segura. 100% é como nova; 55% segura pouco mais da metade.</dd>
-      <dt>Segunda vida</dt><dd>Usar uma bateria que já não serve ao carro para tarefas mais leves, como guardar energia solar em uma loja.</dd>
-      <dt>Reciclagem e “pó preto” (massa negra)</dt><dd>Ao triturar baterias, sobra um pó escuro que concentra os metais valiosos. É dele que se recupera lítio, níquel, cobalto e manganês.</dd>
-      <dt>LFP e NMC</dt><dd>Dois tipos de bateria. LFP não leva níquel nem cobalto. NMC leva níquel, manganês e cobalto.</dd>
-      <dt>MTR e CDF</dt><dd>MTR é o manifesto, o papel que acompanha o material e registra o peso. CDF é o comprovante de que ele foi destinado e reciclado.</dd>
-      <dt>Carbono evitado (CO₂e)</dt><dd>Emissão que se deixa de gerar ao recuperar um metal em vez de extraí-lo novo. Aqui é um número de exemplo.</dd>
-      <dt>Dupla contagem</dt><dd>Reivindicar duas vezes o mesmo benefício. O sistema bloqueia: cada quilo de metal só pode valer uma vez.</dd>
-      <dt>Registro encadeado (hash)</dt><dd>Cada anotação guarda uma “impressão digital” da anterior. Se alguém mexer em um registro antigo, a corrente quebra e o sistema mostra onde.</dd>
-    </dl>
-  </details>
-  <p class="foot">As contas seguem as mesmas regras do banco de dados do projeto IGT-BUM. Os percentuais por tipo de bateria e os fatores de carbono são premissas ilustrativas, a serem trocadas por dados medidos em um piloto real.</p>
 </div>
 <script src="jornada_core.js"></script>
 <script>
@@ -313,7 +394,7 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     const t = $('tecnico'), P = S.params, locked = !!S.bal;
     const r = recic(), b = S.bal;
     t.innerHTML = `<div class="card">
-    <h2>Visão técnica</h2><p class="sub">Os mesmos dados da história, com todos os números. Parâmetros são regras configuráveis (versionadas no banco real); aqui mudam a demonstração ao vivo.</p>
+    <p class="sub">Os mesmos dados da história, com todos os números. Parâmetros são regras configuráveis (versionadas no banco real); aqui mudam a demonstração ao vivo.</p>
     <h3 class="sec-t">Regra em uso (BR_DEMO v1) ${locked ? '— travada: o balanço já foi calculado' : ''}</h3>
     <table><tr><th>Parâmetro</th><th>Valor</th><th>Significado</th></tr>
     <tr><td><code>soh_min_segunda_vida</code></td><td><input type="number" data-p="soh_min_segunda_vida" value="${P.soh_min_segunda_vida}" ${locked || S.step > 1 ? 'disabled' : ''}></td><td>Saúde mínima (%) para a bateria ir à segunda vida</td></tr>
@@ -422,7 +503,7 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
   }
   function introducao() {
     const m = J.MODELOS.find(x => x.id === I.modelo), el = $('intro');
-    el.innerHTML = `<h2 class="sechead">Por que este assunto importa</h2>
+    el.innerHTML = `<section class="card" data-sec="importa">
     <p class="sub">Os carros elétricos estão se multiplicando no Brasil. Cada um carrega uma bateria cara e cheia de metais valiosos, que um dia deixa de servir ao carro. A pergunta é: <b>o que acontece com ela depois?</b></p>
     <div class="facts">
       <div class="fact"><b>328.477</b><span>veículos leves eletrificados emplacados de jan. a ago. de 2026 (ABVE, via artigo).</span></div>
@@ -432,7 +513,8 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     </div>
     <p class="sub" style="margin-top:12px">Outro ponto: a maioria das baterias vendidas é do tipo <b>LFP</b>, que não tem níquel nem cobalto. Reciclar rende menos metal valioso por tonelada. E os manifestos de transporte só registram o <b>peso</b>, não o tipo da bateria, nem a saúde, nem quanto metal ela contém. A plataforma desta demonstração mostra como preencher essa lacuna.</p>
 
-    <h2 class="sechead">A vida de uma bateria, do carro à reciclagem</h2>
+    </section>
+    <section class="card" data-sec="vida">
     <p class="sub">A bateria não “morre” de uma vez: perde capacidade aos poucos. Quando fica em torno de 70–80% da original, costuma deixar de servir ao carro. Daí pode ganhar uma segunda vida (por exemplo, guardando energia em uma loja) ou ir direto para a reciclagem. Mexa nos controles.</p>
     <div class="ctrl">
       <div><label for="i-compra">Ano da compra do carro</label><select id="i-compra">${[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(a => `<option ${a === I.compra ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
@@ -447,7 +529,8 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     </div>
     <p class="src">Fonte: faixas de vida útil e destinos, do manuscrito do projeto; troca convencional em 70–80% de saúde, segundo a literatura citada nele. A curva de saúde é só uma forma ilustrativa: o artigo não fixa percentuais por ano.</p>
 
-    <h2 class="sechead">Como é uma bateria por dentro</h2>
+    </section>
+    <section class="card" data-sec="dentro">
     <p class="sub">Escolha um modelo para ver o tipo de bateria dele. O desenho é <b>ilustrativo</b>: mostra as partes comuns a qualquer pacote, não o projeto exato de uma marca. Os modelos são genéricos; química e capacidade vêm de carros reais citados nas fontes.</p>
     <div class="chips" id="i-modelos">${J.MODELOS.map(x => `<button data-m="${x.id}" aria-pressed="${x.id === I.modelo}">${x.nome}</button>`).join('')}</div>
     <div class="two"><div id="i-paco"></div><div id="i-info"></div></div>
@@ -458,7 +541,8 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
       <span class="num">4</span><span><b>Carcaça</b>: a caixa blindada que protege tudo e vai fixada sob o piso do carro.</span>
     </div>
     <button class="btn" id="i-go">Simular a vida desta bateria →</button>
-    <h2 class="sechead">Fontes</h2><ul class="src">${FONTES.map(f => `<li>${f[1] ? `<a href="${f[1]}" target="_blank" rel="noopener">${f[0]}</a>` : f[0]}</li>`).join('')}</ul>`;
+    </section>
+    <section class="card" data-sec="fontes"><ul class="src">${FONTES.map(f => `<li>${f[1] ? `<a href="${f[1]}" target="_blank" rel="noopener">${f[0]}</a>` : f[0]}</li>`).join('')}</ul></section>`;
     const live = () => {
       const t = J.linhaDoTempo(I.compra, I.carro, I.tem2 ? I.segunda : 0);
       $('i-carro-v').textContent = I.carro; $('i-seg-v').textContent = I.segunda;
@@ -481,7 +565,7 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     };
     document.querySelectorAll('#i-modelos button').forEach(b => b.onclick = () => { I.modelo = b.dataset.m; modelo(); });
     $('i-go').onclick = () => { const mm = J.MODELOS.find(x => x.id === I.modelo); const p = S.packs[0];
-      if (S.step === 0) { p.mid = mm.id; p.quimica = mm.quimica; p.massa = J.massaEstimada(mm); p.modelo = mm.nome; } view = S.step === 0 ? 0 : view; mostrar('simples'); };
+      if (S.step === 0) { p.mid = mm.id; p.quimica = mm.quimica; p.massa = J.massaEstimada(mm); p.modelo = mm.nome; } view = S.step === 0 ? 0 : view; go('simulacao'); };
     live(); modelo();
   }
 
@@ -606,7 +690,7 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     on('a-entrega', async () => { const p = PONTOS_COLETA.find(x => x.id === A.ponto);
       await aEv('RETIRADA', { de: 'Dono ' + A.dono, para: p.nome, diagnostico_pct: A.diag.soh, destino_sugerido: A.diag.destino });
       await aEv('ENTREGA_ACEITA', { de: 'Dono ' + A.dono, para: p.nome }); A.acoes.push('ENTREGA_ACEITA'); A.entregue = true; appPhone(); });
-    on('a-ir', () => mostrar('simples'));
+    on('a-ir', () => go('simulacao'));
   }
   async function app() {
     const el = $('app');
@@ -747,14 +831,148 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
     cRender();
   }
 
-  function mostrar(a) {
-    aba = a; $('intro').classList.toggle('hide', a !== 'intro'); $('simples').classList.toggle('hide', a !== 'simples'); $('tecnico').classList.toggle('hide', a !== 'tecnico'); $('app').classList.toggle('hide', a !== 'app'); $('ciclo').classList.toggle('hide', a !== 'ciclo');
-    ['intro', 'simples', 'app', 'ciclo', 'tecnico'].forEach(k => $('t-' + k).setAttribute('aria-selected', a === k));
-    if (a === 'tecnico') tecnico(); else if (a === 'simples') stage(); else if (a === 'app') app(); else if (a === 'ciclo') ciclo(); else introducao();
+  // ---------- Navegação: barra lateral, busca (Ctrl K) e rotas por #/ ----------
+  const ICON = {
+    home: '<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cell: '<rect x="6" y="5" width="12" height="16" rx="3"/><path d="M10 2h4v3h-4zM9 13h6"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    loop: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    code: '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    book: '<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A2.5 2.5 0 0 0 7.5 23H19v-5"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+  };
+  const ic = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+  const PAGES = [
+    { k: 'inicio', box: 'p-inicio', label: 'Início', title: 'Início', icon: 'home', kw: 'painel resumo panorama começo' },
+    { g: 'Entender', k: 'importa', box: 'intro', sec: 'importa', label: 'Por que importa', title: 'Por que este assunto importa', icon: 'info', kw: 'mercado abve emplacados eletrificados lfp manifesto lei crédito tributário mineração urbana 2034' },
+    { g: 'Entender', k: 'vida', box: 'intro', sec: 'vida', label: 'Vida da bateria', title: 'A vida de uma bateria, do carro à reciclagem', icon: 'clock', kw: 'segunda vida remanufatura reciclagem linha do tempo saúde soh' },
+    { g: 'Entender', k: 'dentro', box: 'intro', sec: 'dentro', label: 'Por dentro da bateria', title: 'Como é uma bateria por dentro', icon: 'cell', kw: 'células bms refrigeração carcaça lfp nmc lítio níquel cobalto manganês grafite modelo' },
+    { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
+    { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
+    { g: 'Simular', k: 'ciclo', box: 'ciclo', label: 'Ciclo fechado', title: 'Ciclo fechado', lead: 'O livro de custódia: quem entregou, quem aceitou e onde a bateria está agora.', icon: 'loop', kw: 'custódia frota regulador auditor qr página pública lacuna papéis' },
+    { g: 'Aprofundar', k: 'tecnico', box: 'tecnico', label: 'Visão técnica', title: 'Visão técnica', icon: 'code', kw: 'parâmetros regra hash sha-256 balanço elementar certificados dupla contagem' },
+    { g: 'Aprofundar', k: 'fontes', box: 'intro', sec: 'fontes', label: 'Fontes', title: 'Fontes', icon: 'link', kw: 'referências links bibliografia' },
+    { g: 'Aprofundar', k: 'glossario', box: 'glossario', label: 'Glossário', title: 'Glossário', lead: 'O que significam estas palavras.', icon: 'book', kw: 'dicionário termos significado' }
+  ];
+  const BOXES = ['p-inicio', 'intro', 'simples', 'app', 'ciclo', 'tecnico', 'glossario'];
+  const pageOf = k => PAGES.find(p => p.k === k) || PAGES[0];
+  const fromHash = () => location.hash.replace(/^#\/?/, '');
+  const go = k => { if (fromHash() === k) mostrar(k); else location.hash = '#/' + k; };
+  let introPronta = false, pend = null;
+
+  function drawNav() {
+    let h = '', last = null;
+    PAGES.forEach(p => { if (p.g && p.g !== last) { h += `<div class="grp">${p.g}</div>`; last = p.g; }
+      h += `<a class="ni" href="#/${p.k}" data-k="${p.k}">${ic(p.icon)}<span>${p.label}</span></a>`; });
+    $('nav').innerHTML = h;
   }
-  $('t-intro').onclick = () => mostrar('intro'); $('t-simples').onclick = () => mostrar('simples'); $('t-app').onclick = () => mostrar('app'); $('t-ciclo').onclick = () => mostrar('ciclo'); $('t-tecnico').onclick = () => mostrar('tecnico');
-  document.addEventListener('click', e => { if (e.target && e.target.id === 'totec') mostrar('tecnico'); });
-  S = novo(); mostrar('intro');
+
+  // ---------- Painel Início ----------
+  function inicio() {
+    const el = $('p-inicio'), passo = S.step, ativos = S.certs.filter(c => !c.cancelado).length;
+    const cheios = Math.round(21.8 / 10);
+    el.innerHTML = `<section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">${ic('spark', 16)} a bateria que volta à terra</div>
+          <h2 class="hero-h">A jornada de uma bateria</h2>
+          <p class="lead">Do dia em que o carro elétrico é comprado até a reciclagem: entenda o que é a bateria, por que ela vira um problema (e uma oportunidade) e depois simule o caminho dela, passo a passo.</p>
+          <div class="hero-cta"><button class="btn" data-go="simulacao">Simular uma bateria</button><button class="btn sec" data-go="importa">Entender primeiro</button></div>
+        </div>
+        <div>
+          <div class="hero-n">21,8<small>%</small></div>
+          <div class="dashes" role="img" aria-label="21,8% de 100%">${Array.from({ length: 10 }, (_, i) => `<i class="${i < cheios ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="lbl">das vendas de veículos leves em ago. de 2026 foram de modelos eletrificados, contra 9,4% um ano antes.</div>
+        </div>
+      </div>
+      <div class="hero-strip">${ic(passo ? 'check' : 'play')}<span>${passo ? `Simulação em andamento: passo ${Math.min(passo + 1, 6)} de 6.` : 'A simulação ainda não começou. São 6 passos, do carro à reciclagem.'}</span><button class="btn sm" data-go="simulacao">${passo ? 'Continuar' : 'Começar'}</button></div>
+    </section>
+    <h2 class="sec-h">O cenário</h2>
+    <div class="sumgrid">
+      <button class="sum" data-go="importa"><span class="t">${ic('info', 16)} Mercado <span class="chev">${ic('chev', 16)}</span></span><b>328.477</b><span class="d">veículos leves eletrificados emplacados de jan. a ago. de 2026 (ABVE, via artigo).</span></button>
+      <button class="sum" data-go="importa"><span class="t">${ic('clock', 16)} Prazo <span class="chev">${ic('chev', 16)}</span></span><b>31/12/2034</b><span class="d">fim do crédito tributário para a mineração urbana (Lei 15.506/2026, art. 17), justo quando os volumes começam a crescer.</span></button>
+      <button class="sum" data-go="vida"><span class="t">${ic('cell', 16)} Horizonte <span class="chev">${ic('chev', 16)}</span></span><b>Anos 2030</b><span class="d">a onda de baterias de 2024–2026 só chega ao fim da vida no carro em meados da década de 2030.</span></button>
+    </div>
+    <h2 class="sec-h">Nesta sessão</h2>
+    <div class="stats">
+      <div><span class="lbl">Passos da simulação feitos</span><b>${passo}<small>de 6</small></b></div>
+      <div><span class="lbl">Registros encadeados</span><b>${S.cadeia.length}<small>com hash SHA-256</small></b></div>
+      <div><span class="lbl">Certificados simulados</span><b>${S.certs.length}<small>${ativos} ativos</small></b></div>
+    </div>`;
+    el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  }
+
+  function mostrar(k) {
+    const p = pageOf(k); aba = p.k;
+    BOXES.forEach(b => $(b).classList.toggle('hide', b !== p.box));
+    $('p-head').innerHTML = `<h1>${p.title}</h1>${p.lead ? `<p class="lead">${p.lead}</p>` : ''}`;
+    if (p.box === 'intro') {
+      if (!introPronta) { introducao(); introPronta = true; }
+      $('intro').querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('hide', x.dataset.sec !== p.sec));
+    }
+    if (p.k === 'inicio') inicio(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'tecnico') tecnico();
+    document.querySelectorAll('#nav .ni').forEach(a => { if (a.dataset.k === p.k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.title = p.k === 'inicio' ? 'Baterra: a jornada de uma bateria' : p.title + ' · Baterra';
+    const nx = PAGES[PAGES.indexOf(p) + 1];
+    $('next').innerHTML = p.k !== 'inicio' && nx ? `<button class="btn sec" data-go="${nx.k}">Próximo: ${nx.label} →</button>` : '';
+    $('next').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    menu(false); window.scrollTo(0, 0);
+    if (pend) { const t = $(pend); pend = null; if (t) { t.scrollIntoView({ block: 'center' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 2200); } }
+  }
+
+  // ---------- Menu no celular ----------
+  function menu(abrir) { $('side').classList.toggle('open', abrir); $('scrim').classList.toggle('open', abrir); $('menu').setAttribute('aria-expanded', abrir); }
+  $('menu').onclick = () => menu(!$('side').classList.contains('open'));
+  $('scrim').onclick = () => menu(false);
+
+  // ---------- Busca (Ctrl K) ----------
+  const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  let palIdx = 0, palItems = [], palFoco = null;
+  function palEntradas() {
+    const paginas = PAGES.map(p => ({ t: p.label, s: p.g || 'Painel', k: p.k, i: p.icon, q: norm(p.label + ' ' + p.title + ' ' + (p.kw || '')) }));
+    const termos = [...document.querySelectorAll('#glossario dt')].map(dt => ({ t: dt.textContent, s: 'Glossário', k: 'glossario', i: 'book', id: dt.id, q: norm(dt.textContent + ' ' + dt.nextElementSibling.textContent) }));
+    return paginas.concat(termos);
+  }
+  function palDesenhar() {
+    const toks = norm($('pal-q').value.trim()).split(/\s+/).filter(Boolean), todas = palEntradas();
+    const noTitulo = e => toks.every(t => norm(e.t).includes(t)) ? 0 : 1;
+    palItems = (toks.length ? todas.filter(e => toks.every(t => e.q.includes(t))).sort((a, b) => noTitulo(a) - noTitulo(b)) : todas.slice(0, PAGES.length)).slice(0, 10);
+    palIdx = Math.min(palIdx, Math.max(palItems.length - 1, 0));
+    $('pal-list').innerHTML = palItems.length ? palItems.map((e, i) => `<li role="option" id="po-${i}" data-i="${i}" aria-selected="${i === palIdx}">${ic(e.i, 16)}<span><b>${e.t}</b><small>${e.s}</small></span></li>`).join('') : '<li class="none">Nada encontrado. Tente outra palavra.</li>';
+    $('pal-q').setAttribute('aria-activedescendant', palItems.length ? 'po-' + palIdx : '');
+    const sel = $('po-' + palIdx); if (sel) sel.scrollIntoView({ block: 'nearest' });
+  }
+  function palAbrir() { palFoco = document.activeElement; $('pal').classList.remove('hide'); $('pal-q').value = ''; palIdx = 0; palDesenhar(); $('pal-q').focus(); }
+  function palFechar() { $('pal').classList.add('hide'); if (palFoco && palFoco.focus) palFoco.focus(); }
+  function palEscolher(e) { if (!e) return; palFechar(); menu(false); if (e.id) pend = e.id; go(e.k); }
+  $('open-pal').innerHTML = ic('search', 16) + '<span>Buscar</span><kbd>' + (MAC ? '⌘ K' : 'Ctrl K') + '</kbd>';
+  $('open-pal2').innerHTML = ic('search', 18); $('menu').innerHTML = ic('menu', 18); $('pal-ic').innerHTML = ic('search', 18);
+  $('open-pal').onclick = palAbrir; $('open-pal2').onclick = palAbrir;
+  $('pal').onclick = e => { if (e.target === $('pal')) palFechar(); };
+  $('pal-list').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) palEscolher(palItems[+li.dataset.i]); };
+  $('pal-q').addEventListener('input', () => { palIdx = 0; palDesenhar(); });
+  $('pal-q').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); palIdx = Math.min(palIdx + 1, palItems.length - 1); palDesenhar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); palIdx = Math.max(palIdx - 1, 0); palDesenhar(); }
+    else if (e.key === 'Enter') { e.preventDefault(); palEscolher(palItems[palIdx]); }
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('pal').classList.contains('hide')) palAbrir(); else palFechar(); }
+    else if (e.key === 'Escape') { if (!$('pal').classList.contains('hide')) palFechar(); else menu(false); }
+  });
+
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'totec') go('tecnico'); });
+  window.addEventListener('hashchange', () => mostrar(fromHash()));
+  S = novo(); drawNav(); mostrar(fromHash());
 })();
 </script>
 </body>
