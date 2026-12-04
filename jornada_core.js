@@ -12,7 +12,7 @@
     LMO: { Li: 0.030, Ni: 0, Co: 0, Mn: 0.250, grafite: 0.300 },
   };
   const EF = { Li: 15.0, Ni: 13.0, Co: 8.0, Mn: 4.0, grafite: 5.0 }; // kg CO2e evitado por kg (ilustrativo)
-  const PARAMS = { soh_min_segunda_vida: 70, rendimento_massa_negra: 0.40, tolerancia_massa_mtr_pct: 5, exige_cdf: true };
+  const PARAMS = { soh_min_segunda_vida: 65, soh_min_remanufatura: 85, teto_custo_pct: 60, limite_excursoes_termicas: 5, rendimento_massa_negra: 0.40, tolerancia_massa_mtr_pct: 5, exige_cdf: true };
   const r3 = x => Math.round((x + Number.EPSILON) * 1000) / 1000;
 
   function triagem(soh, limiar) { return soh >= limiar ? 'SEGUNDA_VIDA' : 'RECICLAGEM'; }
@@ -244,5 +244,109 @@
     const ROT = { FECHADO: 'Ciclo fechado: material recuperado voltou ao fabricante', ENCERRADO_COM_LACUNA: 'Ciclo encerrado, com lacuna a explicar', PARADO: 'Parada há tempo demais em uma etapa', EM_TRANSITO: 'Em trânsito entre duas etapas', EM_USO: 'Em uso no carro', EM_CURSO: 'Em andamento' };
     return { modelo: modelo.nome, quimica: modelo.quimica, kwh: modelo.kwh, ciclo: st.fechado ? 'fechado' : 'aberto', etapa: ROT[st.status] + (st.fechado ? '' : '; com ' + NOME_ATOR[st.custodio].toLowerCase()), ondeLevar: ['Concessionária', 'Montadora ou importador', 'Hub de diagnóstico'], orientacao: 'Bateria danificada: não use nem desmonte. Leve a um ponto de coleta.' };
   }
-  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
+
+  // ---- Segunda vida estacionária: triagem em três rotas, uso por perfil, viabilidade e o marco de 2034 ----
+  // Regras do plano baseado no vídeo "Por que precisamos de baterias?". TODOS os números são premissas ILUSTRATIVAS do demonstrador,
+  // a serem trocadas por dados de piloto. Exceções: prazo e teto do crédito, que vêm da Lei 15.506/2026 (arts. 17 e 18).
+  const SOH_FIM_SEGUNDA = 60;                                        // saúde ao fim da 2ª vida (premissa)
+  const ORCAMENTO_EFC = { LFP: 1500, NMC: 1200, NCA: 1200, LMO: 900 }; // ciclos equivalentes úteis entre 80% e 60% de saúde (premissa)
+  const CALENDARIO_ANOS = { LFP: 8, NMC: 7, NCA: 7, LMO: 6 };       // teto por envelhecimento calendário (premissa)
+  const DENS_GENERICA = { LFP: 135, NMC: 160, NCA: 160, LMO: 120 }; // Wh/kg no pacote, quando não há modelo escolhido
+  const PERFIS = {
+    SOLAR: { id: 'SOLAR', nome: 'Solar comercial / autoconsumo', curto: 'Solar / comércio', ciclosAno: 365, dod: 0.5, crate: 0.5, estresse: 1.0, duty: 'SOLAR_TIME_SHIFTING',
+      desc: 'Um ciclo raso por dia (descarga de 40% a 60%): guarda a geração do dia e entrega no pico da noite.' },
+    PEAK: { id: 'PEAK', nome: 'Peak shaving industrial / tarifário', curto: 'Peak shaving', ciclosAno: 300, dod: 0.8, crate: 0.8, estresse: 1.3, duty: 'PEAK_SHAVING',
+      desc: 'Descargas curtas e fortes no horário de ponta (cerca de 3 h por dia), com taxa de potência alta. Desgasta mais.' },
+    BACKUP: { id: 'BACKUP', nome: 'Backup / contingência', curto: 'Backup', ciclosAno: 12, dod: 0.8, crate: 0.5, estresse: 1.0, duty: 'BACKUP_CONTINGENCY',
+      desc: 'Poucos ciclos completos por ano (hospitais, telecom, condomínios): o que vale é estar disponível e responder rápido.' },
+  };
+  const ECO_PADRAO = {
+    custoRecond: 250,        // R$/kWh nominal: diagnóstico, desmontagem e reintegração
+    custoBmsInversor: 350,   // R$/kWh nominal: BMS novo e inversor
+    custoNovoKwh: 1400,      // R$/kWh útil: sistema estacionário LFP novo equivalente
+    custoReciclagemKg: 6,    // R$/kg: dispêndio de reciclagem que gera crédito
+    pctCredito: 0.20,        // Lei 15.506/2026, art. 18, § 2º: crédito de até 20% do dispêndio
+    fatorFabricacao: 60,     // kg CO2e por kWh de sistema novo que deixa de ser fabricado
+    valor: { SOLAR: { energia: 900, potencia: 0 }, PEAK: { energia: 700, potencia: 350 }, BACKUP: { energia: 0, potencia: 450 } }, // R$/MWh e R$/kW·ano
+  };
+  const ecoPadrao = () => JSON.parse(JSON.stringify(ECO_PADRAO));
+  const r1 = x => Math.round((x + Number.EPSILON) * 10) / 10;
+  const kwhEstimado = p => p.kwh != null ? p.kwh : r3(p.massa * (DENS_GENERICA[p.quimica] || 135) / 1000);
+
+  // Triagem técnica (porta de entrada da 2ª vida). p: { soh, danoEstrutural, excursoesTermicas, termicoAprovado, falhaLocalizada }
+  function rotear(p, params) {
+    const P = params || PARAMS;
+    if (p.danoEstrutural) return { rota: 'RECICLAGEM', motivo: 'DANO_ESTRUTURAL' };
+    if (p.excursoesTermicas != null && p.excursoesTermicas >= P.limite_excursoes_termicas) return { rota: 'RECICLAGEM', motivo: 'HISTORICO_TERMICO_CRITICO' };
+    if (p.soh < P.soh_min_segunda_vida) return { rota: 'RECICLAGEM', motivo: 'SOH_ABAIXO_DO_LIMITE' };
+    if (p.soh >= P.soh_min_remanufatura) return p.falhaLocalizada === false ? { rota: 'MANTER_NO_VEICULO', motivo: 'SEM_FALHA_LOCALIZADA' } : { rota: 'REMANUFATURA', motivo: 'SOH_ALTO_FALHA_LOCALIZADA' };
+    if (p.termicoAprovado === false) return { rota: 'RECICLAGEM', motivo: 'ESTABILIDADE_TERMICA_REPROVADA' };
+    return { rota: 'SEGUNDA_VIDA', motivo: 'SOH_INTERMEDIARIO' };
+  }
+  // Duração da 2ª vida: responde à severidade do uso (ciclos por ano, profundidade de descarga, taxa de potência) e à saúde de entrada.
+  function vidaSegunda(perfil, quimica, soh) {
+    const pf = typeof perfil === 'string' ? PERFIS[perfil] : perfil;
+    const efcAno = pf.ciclosAno * pf.dod, efcEfetivo = efcAno * pf.estresse;
+    const fator = Math.min(1.25, Math.max(0.25, (soh - SOH_FIM_SEGUNDA) / (80 - SOH_FIM_SEGUNDA)));
+    const orcamento = (ORCAMENTO_EFC[quimica] || ORCAMENTO_EFC.LFP) * fator;
+    const anosCiclos = orcamento / efcEfetivo, anosCalendario = CALENDARIO_ANOS[quimica] || 7;
+    const anos = Math.max(0.5, Math.min(anosCalendario, anosCiclos));
+    return { anos: r1(anos), anosCiclos: r1(anosCiclos), anosCalendario, efcAno: r1(efcAno), efcEfetivo: r1(efcEfetivo), limitadoPor: anosCiclos < anosCalendario ? 'CICLOS' : 'CALENDARIO', fracao: Math.min(1, anos / anosCiclos) };
+  }
+  // Custo de reuso contra pack novo equivalente, e o que a aplicação devolve. p: { quimica, kwh, soh }
+  function viabilidade(perfilId, p, eco, params) {
+    const E = eco || ecoPadrao(), P = params || PARAMS, pf = PERFIS[perfilId], v = vidaSegunda(perfilId, p.quimica, p.soh);
+    const kwhUtil = r3(p.kwh * p.soh / 100), mwhAno = pf.ciclosAno * pf.dod * kwhUtil / 1000, kw = kwhUtil * pf.crate, val = E.valor[perfilId];
+    const receitaAno = mwhAno * val.energia + kw * val.potencia;
+    const sohFinal = p.soh - (p.soh - SOH_FIM_SEGUNDA) * v.fracao, fade = (p.soh + sohFinal) / (2 * p.soh);
+    const receita = receitaAno * v.anos * fade;
+    const custoRecond = E.custoRecond * p.kwh, custoBms = E.custoBmsInversor * p.kwh, retrofit = custoRecond + custoBms, novoEq = E.custoNovoKwh * kwhUtil;
+    const razaoPct = novoEq > 0 ? retrofit / novoEq * 100 : Infinity;
+    return { perfil: perfilId, kwhUtil, vida: v, mwhAno, kw, receitaAno, receita, sohFinal, custoRecond, custoBms, retrofit, novoEq, razaoPct, teto: P.teto_custo_pct, passaNoTeto: razaoPct < P.teto_custo_pct, operacional: receita - retrofit };
+  }
+  // Triagem completa: regra técnica e, para a 2ª vida, o teto de custo contra o pack novo.
+  function decidir(p, perfilId, eco, params) {
+    const r = rotear(p, params);
+    if (r.rota !== 'SEGUNDA_VIDA') return { ...r, viab: null };
+    const viab = viabilidade(perfilId, { quimica: p.quimica, kwh: kwhEstimado(p), soh: p.soh }, eco, params);
+    return viab.passaNoTeto ? { ...r, viab } : { rota: 'RECICLAGEM', motivo: 'CUSTO_ACIMA_DO_TETO', viab };
+  }
+  // Dilema 2034: o valor líquido da 2ª vida desconta o incentivo que se perde quando a reciclagem cai depois da janela.
+  // Só perde quem poderia usar a janela (saída do carro até 2034) e a empurra para depois dela. O crédito vai para o projeto de reciclagem (até 20% do dispêndio).
+  function balanco2034(retirada, anosSegunda, massaKg, eco, viab) {
+    const E = eco || ecoPadrao(), fim = retirada + anosSegunda, elegivel = retirada <= JANELA_FIM, perde = elegivel && fim > JANELA_FIM;
+    const dispendio = E.custoReciclagemKg * massaKg, credito = E.pctCredito * dispendio, perda = perde ? credito : 0;
+    const operacional = viab.receita - viab.retrofit, liquido = operacional - perda;
+    const veredito = liquido > 0 ? 'ESTENDER' : operacional > 0 ? 'RECICLAR_PELO_INCENTIVO' : 'NAO_COMPENSA';
+    const caso = !elegivel ? 'FORA_DA_JANELA' : perde ? 'DILEMA' : 'DENTRO_DA_JANELA';
+    return { retirada, fim, elegivel, perde, caso, dispendio, credito, perda, receita: viab.receita, custo: viab.retrofit, operacional, liquido, veredito };
+  }
+
+  // ---- Passaporte de Segunda Vida: o registro do MTR/CDF acrescido de saúde, segurança e histórico térmico ----
+  const TIER = { SEGUNDA_VIDA: 'SECOND_LIFE_STATIONARY', REMANUFATURA: 'REMANUFACTURE', RECICLAGEM: 'RECYCLE', MANTER_NO_VEICULO: 'KEEP_IN_VEHICLE' };
+  function corpoPassaporte(d) {
+    const sv = d.rota === 'SEGUNDA_VIDA', E = d.eco || ecoPadrao(), kwhUtil = sv && d.viab ? d.viab.kwhUtil : r3(d.kwh * d.soh / 100);
+    const pf = PERFIS[d.perfil];
+    return {
+      passport_id: 'BTR-' + d.ano + '-BR-' + String(d.numero || 849).padStart(6, '0'),
+      prev_event_hash: d.prev,
+      asset_identity: { chemistry: d.quimica, nominal_capacity_kwh: r1(d.kwh * 10) / 10, nominal_voltage_v: d.tensao || 400, pack_mass_kg: d.massa, oem_origin_masked: d.origem },
+      first_life_telemetry_summary: { years_in_vehicle: d.anosNoVeiculo, total_equivalent_full_cycles: d.efc, soh_at_retirement_pct: d.soh, cell_voltage_spread_mv: d.dispersaoMv, thermal_excursions_over_50c: d.excursoes, dc_fast_charge_share_pct: d.fastPct },
+      second_life_qualification: { inspection_date: d.ano + '-08-14', accredited_lab_id: d.lab || 'LAB-PE-04', assigned_tier: TIER[d.rota], recommended_duty_profile: sv ? pf.duty : null,
+        derated_usable_capacity_kwh: r1(kwhUtil), max_c_rate_allowed: sv ? pf.crate : null, bms_retrofit_completed: !!sv, safety_certifications: sv ? ['UL_1974_EQUIV', 'ABNT_NBR_STORAGE'] : [] },
+      circularity_and_compliance: { mtr_document_id: 'MTR-' + (d.fimPrevisto || d.ano) + '-99182', cdf_status: sv ? 'PENDING_END_OF_SECOND_LIFE' : d.rota === 'RECICLAGEM' ? 'PENDING_RECYCLER' : 'NOT_APPLICABLE',
+        avoided_co2e_kg_estimated: sv ? Math.round(kwhUtil * E.fatorFabricacao) : 0, tax_credit_window_eligible: (d.fimPrevisto || d.ano) <= JANELA_FIM, double_counting_lock: true },
+    };
+  }
+  async function passaporte(d, sha) {
+    const corpo = corpoPassaporte(d), h = await sha(d.prev + '|' + canon(corpo));
+    const out = { passport_id: corpo.passport_id, prev_event_hash: corpo.prev_event_hash, current_event_hash: h };
+    Object.keys(corpo).forEach(k => { if (!(k in out)) out[k] = corpo[k]; });
+    return out;
+  }
+  async function verificarPassaporte(p, sha) {
+    const { current_event_hash, ...corpo } = p;
+    return { ok: current_event_hash === await sha(corpo.prev_event_hash + '|' + canon(corpo)) };
+  }
+  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, ECO_PADRAO, ecoPadrao, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
 });
