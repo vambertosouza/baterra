@@ -97,3 +97,39 @@ test('regras antigas seguem valendo', () => {
   assert.equal(J.triagem(70, 70), 'SEGUNDA_VIDA'); assert.equal(J.triagem(69, 70), 'RECICLAGEM');
   const b = J.balanco([{ quimica: 'LFP', massa: 400 }], 400, J.PARAMS); assert.equal(b.elementos.Ni, 0);
 });
+
+test('catálogo: todo modelo tem química, capacidade e fonte', () => {
+  assert.ok(J.CATALOGO.length >= 8);
+  for (const m of J.CATALOGO) { assert.ok(['LFP', 'NMC'].includes(m.quimica), m.id); assert.ok(m.kwh > 20 && m.kwh < 120, m.id); assert.ok(m.fonte, m.id); assert.ok(J.massaDoModelo(m) > 150, m.id); }
+  assert.equal(new Set(J.CATALOGO.map(m => m.id)).size, J.CATALOGO.length);
+});
+
+test('BMS: backup e peak shaving exigem leitura por célula; solar aceita por módulo; falha pede troca', () => {
+  const parcial = { estado: 'PARCIAL', aberto: true };
+  assert.equal(J.compatibilidadeBms('SOLAR', parcial).veredito, 'ORIGINAL');
+  assert.equal(J.compatibilidadeBms('BACKUP', parcial).veredito, 'TROCAR');
+  assert.equal(J.compatibilidadeBms('PEAK', parcial).veredito, 'TROCAR');
+  assert.equal(J.compatibilidadeBms('SOLAR', { estado: 'FALHA', aberto: true }).veredito, 'TROCAR');
+  assert.equal(J.compatibilidadeBms('SOLAR', { estado: 'OK', aberto: false }).veredito, 'TROCAR');
+  assert.equal(J.compatibilidadeBms('BACKUP', { estado: 'OK', aberto: true }).veredito, 'ORIGINAL');
+});
+
+test('avaliar: destino segue a saúde, o histórico e o custo', () => {
+  const base = { quimica: 'LFP', kwh: 60.48, retirada: 2030, bms: { estado: 'OK', aberto: true } };
+  assert.equal(J.avaliar({ ...base, soh: 90 }).destino, 'MANTER_NO_VEICULO');
+  assert.equal(J.avaliar({ ...base, soh: 90, falhaLocalizada: true }).destino, 'REMANUFATURA');
+  const sv = J.avaliar({ ...base, soh: 72 });
+  assert.equal(sv.destino, 'SEGUNDA_VIDA'); assert.ok(sv.perfil && sv.co2eEvitadoKg > 0);
+  const rec = J.avaliar({ ...base, soh: 50 });
+  assert.equal(rec.destino, 'RECICLAGEM'); assert.equal(rec.perfil, null); assert.ok(rec.reciclagem.massaNegraKg > 0);
+  assert.equal(J.avaliar({ ...base, soh: 72, danoEstrutural: true }).destino, 'RECICLAGEM');
+  assert.equal(J.avaliar({ ...base, soh: 72, excursoesTermicas: 6 }).motivo, 'HISTORICO_TERMICO_CRITICO');
+});
+
+test('avaliar: BMS original aproveitável barateia o reuso; BMS com falha encarece', () => {
+  const base = { quimica: 'LFP', kwh: 60.48, retirada: 2030, soh: 72 };
+  const ok = J.avaliar({ ...base, bms: { estado: 'OK', aberto: true } }), ruim = J.avaliar({ ...base, bms: { estado: 'FALHA', aberto: true } });
+  const liq = (a, id) => a.perfis.find(p => p.id === id).bal.liquido;
+  assert.ok(liq(ok, 'BACKUP') > liq(ruim, 'BACKUP'));
+  assert.equal(ruim.perfis.every(p => p.bms.veredito === 'TROCAR'), true);
+});

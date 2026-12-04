@@ -110,6 +110,7 @@ svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--in
 .phone nav button[aria-current="page"] { color:var(--accent); font-weight:700; box-shadow:inset 0 2px 0 var(--accent); }
 .phone .ev { border-left:3px solid var(--line); padding:2px 0 8px 10px; margin-left:4px; font-size:13px; } .phone .ev b { display:block; font-size:14px; } .phone .ev code { color:var(--ink2); }
 .phone input[type=number] { width:100%; margin:4px 0; }
+.phone .body table { font-size:12px; } .phone .body th, .phone .body td { padding:4px 3px; } .phone .body select, .phone .body input[type=number] { font-size:14px; } .phone .body label.lbl { display:block; margin-top:8px; }
 .mk { display:inline-block; vertical-align:middle; }
 .opt { display:flex; gap:8px; align-items:flex-start; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; } .opt:last-child { border-bottom:0; }
 .panel label.r { display:block; font-size:14px; margin:4px 0; } .panel .fld { margin:12px 0; } .panel .fld > b { display:block; font-size:14px; }
@@ -231,6 +232,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
         <ol class="steps" id="steps"></ol>
         <div class="card" id="stage"></div>
       </div>
+      <div id="avaliar" class="hide"></div>
       <div id="app" class="hide"></div>
       <div id="ciclo" class="hide"></div>
       <div id="tecnico" class="hide"></div>
@@ -529,6 +531,12 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   const I = { compra: 2026, carro: 8, modelo: 'dolphin' };
   const FONTES = [
     ['Faixas de vida útil, problemática e lei: manuscrito do projeto IGT-BUM (Souza, 2026), com dados da ABVE', null],
+    ['Catálogo do avaliador: BYD Dolphin Mini (38 kWh LFP Blade) — BYD Brasil', 'https://www.byd.com/br/car/dolphin-mini'],
+    ['Catálogo do avaliador: BYD Dolphin Plus (60,48 kWh) — ficha técnica BYD Brasil', 'https://www.byd.com/material/__CN/byd-site/br/fichas-tecnicas-2026/update-13-07-2026/07-13-2026---ficha-txiunica/BYD_DolphinPlus_V2.pdf'],
+    ['Catálogo do avaliador: Geely EX2 (39,4 kWh LFP) — Forbes Brasil', 'https://forbes.com.br/forbes-life/forbes-motors/2025/11/geely-traz-carro-mais-vendido-da-china-ao-brasil-e-montara-na-fabrica-da-renault/'],
+    ['Catálogo do avaliador: Chevrolet Spark EUV (42 kWh LFP) — Autoo', 'https://www.autoo.com.br/chevrolet-spark-euv-precos-pecas-consumo-e-equipamentos-do-suv/'],
+    ['Catálogo do avaliador: GWM Ora 03 (capacidade e peso do pacote) — GWM Brasil', 'https://www.gwmmotors.com.br/pt/experience/eletrificacao/baterias'],
+    ['Catálogo do avaliador: Volvo EX30 (51 kWh LFP e 69 kWh NMC) — Grupo Toriba, via Portal do Trânsito', 'https://www.portaldotransito.com.br/?p=59166'],
     ['BYD Dolphin (LFP Blade, 44,9 e 60,48 kWh) — Wikipédia', 'https://www.wikipedia.org/wiki/BYD_Dolphin'],
     ['BYD Dolphin: 126 células, LFP — EV Database', 'https://ev-database.org/car/3297/BYD-DOLPHIN-604-kWh'],
     ['BYD Dolphin Mini / Seagull (LFP Blade, 30,1 e 38,9 kWh) — CarNewsChina', 'https://data.carnewschina.com/database/byd/byd-seagull/2026/params'],
@@ -1034,6 +1042,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Entender', k: 'dentro', box: 'intro', sec: 'dentro', label: 'Por dentro da bateria', title: 'Como é uma bateria por dentro', icon: 'cell', kw: 'células bms refrigeração carcaça lfp nmc lítio níquel cobalto manganês grafite modelo' },
     { g: 'Entender', k: 'b2b', box: 'intro', sec: 'b2b', label: 'Casos de uso', title: 'Onde a segunda vida resolve um problema de rede', icon: 'spark', kw: 'b2b frotistas ônibus vans usina solar geração distribuída agronegócio hospital supermercado data center diesel backup integrador bess reciclador marketplace curva do pato curtailment peak shaving atrás do medidor colocalizado autônomo' },
     { g: 'Entender', k: 'regulacao', box: 'intro', sec: 'regulacao', label: 'Leilões e regulação', title: 'Leilões de baterias, regulação e o marco de 2034', icon: 'check', kw: 'lrcap leilão reserva de capacidade aneel lei 15269 lei 15506 bndes conteúdo nacional tusd tust crédito fiscal mineração urbana 2034 minerais críticos' },
+    { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
     { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
     { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
     { g: 'Simular', k: 'ciclo', box: 'ciclo', label: 'Ciclo fechado', title: 'Ciclo fechado', lead: 'O livro de custódia (quem entregou, quem aceitou, onde a bateria está) e o Passaporte de Segunda Vida.', icon: 'loop', kw: 'passaporte segunda vida telemetria laudo inspeção json mtr cdf custódia frota regulador auditor qr página pública lacuna papéis' },
@@ -1041,7 +1050,112 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Aprofundar', k: 'fontes', box: 'intro', sec: 'fontes', label: 'Fontes', title: 'Fontes', icon: 'link', kw: 'referências links bibliografia' },
     { g: 'Aprofundar', k: 'glossario', box: 'glossario', label: 'Glossário', title: 'Glossário', lead: 'O que significam estas palavras.', icon: 'book', kw: 'dicionário termos significado' }
   ];
-  const BOXES = ['p-inicio', 'intro', 'simples', 'app', 'ciclo', 'tecnico', 'glossario'];
+  // ---------- Avaliar uma bateria (tela de celular) ----------
+  const AV = { modelo: 'byd-dolphin', quim: 'LFP', kwh: 50, soh: 72, idade: 8, ciclos: 1200, exc: 0, dano: false, falha: false, termico: true, bms: 'OK', aberto: true, retirada: 2033, tela: 'dados' };
+  const MOTIVO_AV = Object.assign({}, MOTIVO, { INCENTIVO_MAIOR_QUE_O_REUSO: 'o incentivo que se perderia pesa mais que o ganho do reuso', REUSO_NAO_COMPENSA: 'o reuso não paga o custo de readequar a bateria' });
+  const BMS_TXT = { OK: 'Lê cada célula, sem alarmes', PARCIAL: 'Lê só por módulo ou tem alarmes antigos', FALHA: 'Não responde ou tem alarme ativo' };
+  const avModelo = () => AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
+  function avCalc() {
+    const m = avModelo();
+    return J.avaliar({ quimica: m.quimica, kwh: m.kwh, massa: m.id === 'outro' ? undefined : J.massaDoModelo(m), soh: AV.soh, retirada: AV.retirada, danoEstrutural: AV.dano, excursoesTermicas: AV.exc,
+      termicoAprovado: AV.termico, falhaLocalizada: AV.falha, bms: { estado: AV.bms, aberto: AV.aberto } }, ECO);
+  }
+  const avFrase = a => {
+    const sv = a.destino === 'SEGUNDA_VIDA', e = a.escolhido;
+    if (a.destino === 'MANTER_NO_VEICULO') return 'A bateria está saudável e sem falha localizada: o melhor uso ainda é rodar no carro.';
+    if (a.destino === 'REMANUFATURA') return 'Saúde alta com falha localizada: trocar só o módulo ruim devolve a bateria ao carro, sem reciclar.';
+    if (sv) return `Já não serve ao carro, mas guarda energia por cerca de ${fmt(e.viab.vida.anos)} anos em ${J.PERFIS[a.perfil].curto.toLowerCase()}. Valor líquido estimado: ${brl(e.bal.liquido)}.`;
+    const t = MOTIVO_AV[a.motivo]; return 'Segue para a reciclagem: ' + t + '.';
+  };
+  function avLive() {
+    const a = avCalc(), ok = a.destino !== 'RECICLAGEM', el = $('av-live'); if (!el) return;
+    el.className = 'note ' + (ok ? 'ok' : 'warn'); el.setAttribute('role', 'status');
+    el.innerHTML = `<b>${ROT_ROTA[a.destino]}${a.perfil ? ' · ' + J.PERFIS[a.perfil].curto : ''}</b><br>${avFrase(a)}`;
+  }
+  function avSync() {
+    const m = avModelo(); $('av-sohv').textContent = AV.soh; $('av-excv').textContent = AV.exc;
+    $('av-info').textContent = AV.modelo === 'outro' ? 'Informe a química e a capacidade do pacote.' : `${m.quimica} · ${fmt(m.kwh, 2)} kWh · pacote ≈ ${fmt(J.massaDoModelo(m), 0)} kg${m.massa ? '' : ' (estimado)'}. Fonte: ${m.fonte}.`;
+    $('av-outro').classList.toggle('hide', AV.modelo !== 'outro'); avLive();
+  }
+  function avDados() {
+    const marcas = [...new Set(J.CATALOGO.map(m => m.marca))];
+    $('av-body').innerHTML = `<div class="box"><h3>Qual é o carro?</h3>
+      <label for="av-modelo" class="lbl">Escolha o modelo e a capacidade vem pronta</label>
+      <select id="av-modelo" style="width:100%">${marcas.map(b => `<optgroup label="${b}">${J.CATALOGO.filter(m => m.marca === b).map(m => `<option value="${m.id}" ${m.id === AV.modelo ? 'selected' : ''}>${m.modelo} · ${fmt(m.kwh, 1)} kWh ${m.quimica}</option>`).join('')}</optgroup>`).join('')}<option value="outro" ${AV.modelo === 'outro' ? 'selected' : ''}>Outro modelo: digitar</option></select>
+      <p class="lbl" id="av-info"></p>
+      <div id="av-outro" class="hide"><label for="av-quim" class="lbl">Química</label><select id="av-quim" style="width:100%"><option ${AV.quim === 'LFP' ? 'selected' : ''}>LFP</option><option ${AV.quim === 'NMC' ? 'selected' : ''}>NMC</option></select>
+        <label for="av-kwh" class="lbl">Capacidade nominal (kWh)</label><input type="number" id="av-kwh" min="10" max="150" step="0.1" value="${AV.kwh}"></div></div>
+      <div class="box"><h3>Saúde e histórico</h3>
+      <label for="av-soh" class="lbl">Saúde (SoH): <b id="av-sohv"></b>%</label><input type="range" id="av-soh" min="30" max="100" value="${AV.soh}">
+      <label for="av-idade" class="lbl">Idade da bateria (anos)</label><input type="number" id="av-idade" min="0" max="20" value="${AV.idade}">
+      <label for="av-ciclos" class="lbl">Ciclos de carga equivalentes</label><input type="number" id="av-ciclos" min="0" max="5000" step="50" value="${AV.ciclos}">
+      <label for="av-exc" class="lbl">Excursões térmicas acima de 50 °C: <b id="av-excv"></b></label><input type="range" id="av-exc" min="0" max="8" value="${AV.exc}">
+      <p style="margin:8px 0 0"><label><input type="checkbox" id="av-dano" ${AV.dano ? 'checked' : ''}> Tem dano estrutural (batida, caixa deformada)</label></p>
+      <p style="margin:6px 0 0"><label><input type="checkbox" id="av-falha" ${AV.falha ? 'checked' : ''}> Tem falha localizada (um módulo ruim)</label></p>
+      <p style="margin:6px 0 0"><label><input type="checkbox" id="av-termico" ${AV.termico ? 'checked' : ''}> Passou no teste de estabilidade térmica</label></p></div>
+      <div class="box"><h3>BMS</h3><label for="av-bms" class="lbl">Estado do BMS original</label>
+      <select id="av-bms" style="width:100%">${Object.entries(BMS_TXT).map(([k, t]) => `<option value="${k}" ${k === AV.bms ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <p style="margin:8px 0 0"><label><input type="checkbox" id="av-aberto" ${AV.aberto ? 'checked' : ''}> Consigo acessar a comunicação do BMS</label></p></div>
+      <div class="box"><h3>Saída do carro</h3><label for="av-ano" class="lbl">Ano em que a bateria sai do carro</label>
+      <select id="av-ano" style="width:100%">${Array.from({ length: 13 }, (_, i) => 2028 + i).map(y => `<option ${y === AV.retirada ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+      <div id="av-live"></div><button class="btn" id="av-ver">Ver o resultado completo</button>`;
+    const lig = (id, k, f) => { const e = $(id), h = () => { AV[k] = f(e); avSync(); }; e.oninput = h; e.onchange = h; };
+    lig('av-modelo', 'modelo', e => e.value); lig('av-quim', 'quim', e => e.value); lig('av-kwh', 'kwh', e => Math.min(150, Math.max(10, +e.value || 50)));
+    lig('av-soh', 'soh', e => +e.value); lig('av-idade', 'idade', e => Math.max(0, +e.value || 0)); lig('av-ciclos', 'ciclos', e => Math.max(0, +e.value || 0)); lig('av-exc', 'exc', e => +e.value);
+    lig('av-dano', 'dano', e => e.checked); lig('av-falha', 'falha', e => e.checked); lig('av-termico', 'termico', e => e.checked);
+    lig('av-bms', 'bms', e => e.value); lig('av-aberto', 'aberto', e => e.checked); lig('av-ano', 'retirada', e => +e.value);
+    $('av-ver').onclick = () => { AV.tela = 'resultado'; avTela(); };
+    avSync();
+  }
+  function avResultado() {
+    const a = avCalc(), m = avModelo(), sv = a.destino === 'SEGUNDA_VIDA', ok = a.destino !== 'RECICLAGEM', r = a.reciclagem, e = a.escolhido;
+    let h = `<div class="box"><span class="lbl">${m.marca} ${m.modelo} · ${m.quimica} · ${fmt(m.kwh, 1)} kWh · saúde ${AV.soh}%</span>
+      <h3 style="font-size:20px;margin-top:4px;color:var(--${ok ? 'ok' : 'warn'})">${ROT_ROTA[a.destino]}${sv ? ': ' + J.PERFIS[a.perfil].curto : ''}</h3><p style="margin:0;font-size:14px">${avFrase(a)}</p></div>`;
+    if (a.rota === 'SEGUNDA_VIDA') {
+      h += `<div class="box"><h3>Usos possíveis</h3><table><tr><th>Uso</th><th class="n">Vida</th><th class="n">Líquido</th><th>BMS</th></tr>${a.perfis.map(p => `<tr ${p.id === a.perfil ? 'style="background:var(--ok-bg)"' : ''}><td>${J.PERFIS[p.id].curto}${p.viab.passaNoTeto ? '' : ' ✖'}</td><td class="n">${fmt(p.viab.vida.anos)} a</td><td class="n">${brl(p.bal.liquido)}</td><td>${p.bms.veredito === 'ORIGINAL' ? 'Original serve' : 'Trocar'}</td></tr>`).join('')}</table>
+        <p class="lbl" style="margin:8px 0 0">✖ = custo acima do teto de ${J.PARAMS.teto_custo_pct}% de um sistema novo. BMS: ${a.perfis[0].bms.motivo}.</p></div>`;
+      if (e) h += `<div class="box"><h3>Por que compensa</h3><p style="margin:0;font-size:14px">Readequar custa ${fmt(e.viab.razaoPct, 0)}% de um sistema novo equivalente (${brl(e.viab.retrofit)} contra ${brl(e.viab.novoEq)}). Evita cerca de ${fmt(a.co2eEvitadoKg, 0)} kg de CO₂e de fabricação.</p>
+        <p class="lbl" style="margin:8px 0 0">${e.bal.caso === 'DILEMA' ? `Atenção: a segunda vida empurra a reciclagem para ${e.bal.fim}, depois de 2034, e faz perder um crédito estimado de ${brl(e.bal.perda)}. Esse valor já foi descontado do líquido.` : e.bal.caso === 'DENTRO_DA_JANELA' ? 'A reciclagem ao fim do uso cai dentro da janela do crédito (até 2034).' : 'A saída é depois de 2034: não há crédito a perder nem a ganhar.'}</p></div>`;
+    }
+    if (a.destino === 'RECICLAGEM' || sv) h += `<div class="box"><h3>${sv ? 'Ao fim da segunda vida: reciclagem' : 'Logística reversa'}</h3>
+      <ol style="margin:0;padding-left:20px;font-size:14px"><li>Manifesto (MTR) com o peso do pacote: ${fmt(r.massaKg, 0)} kg.</li><li>Coleta por transportador licenciado até o reciclador.</li><li>Desmontagem e trituração: cerca de ${fmt(r.massaNegraKg, 0)} kg de massa negra (premissa de ${Math.round(J.PARAMS.rendimento_massa_negra * 100)}% do peso).</li><li>Refino e comprovante (CDF): os metais voltam à fabricação de novas baterias.</li></ol>
+      <p class="lbl" style="margin:8px 0 0">${r.naJanela ? `Crédito estimado de até ${brl(r.credito)} (20% de ${brl(r.dispendio)} de dispêndio, Lei 15.506/2026, art. 18, § 2º), se o dispêndio ocorrer até 2034.` : 'Saída depois de 2034: sem direito ao crédito da lei.'}</p></div>`;
+    h += `<p class="lbl">Dados e valores simulados. Capacidade e química vêm de fontes públicas; confira no manual do carro.</p><button class="btn sec" id="av-pass">Gerar o Passaporte de Segunda Vida</button>`;
+    $('av-body').innerHTML = h; $('av-pass').onclick = () => { AV.tela = 'passaporte'; avTela(); };
+  }
+  async function avPassaporte() {
+    const a = avCalc(), m = avModelo(), fim = AV.retirada + (a.escolhido ? Math.round(a.escolhido.viab.vida.anos) : 0), tok = ++passTok;
+    $('av-body').innerHTML = '<div class="box"><p class="lbl" style="margin:0">Gerando…</p></div>';
+    const p = await J.passaporte({ ano: AV.retirada, numero: 1, quimica: m.quimica, kwh: m.kwh, massa: a.massa, origem: m.marca.charAt(0) + '*** (mascarado)', anosNoVeiculo: AV.idade, efc: AV.ciclos, soh: AV.soh,
+      dispersaoMv: { OK: 20, PARCIAL: 60, FALHA: 120 }[AV.bms], excursoes: AV.exc, fastPct: 20, rota: a.destino, perfil: a.perfil, viab: a.escolhido && a.escolhido.viab, fimPrevisto: fim, eco: ECO, prev: 'GENESIS' }, sha);
+    if (tok !== passTok || AV.tela !== 'passaporte') return;
+    $('av-body').innerHTML = `<div class="box"><h3>Passaporte</h3><pre class="json" id="av-json" tabindex="0" aria-label="Passaporte em JSON" style="font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:none"></pre>
+      <button class="btn sec" id="av-vp">Verificar o passaporte</button><div id="av-vr"></div>
+      <p class="lbl" style="margin:8px 0 0">Dispersão de células, carga rápida, laboratório e certificações são valores fictícios de demonstração. O hash liga o passaporte a este registro inicial.</p></div>`;
+    $('av-json').textContent = JSON.stringify(p, null, 2);
+    $('av-vp').onclick = async () => { const v = await J.verificarPassaporte(JSON.parse($('av-json').textContent), sha); $('av-vr').innerHTML = `<div class="note ${v.ok ? 'ok' : 'bad'}" role="status">${v.ok ? '✓ Passaporte íntegro: o hash confere com o conteúdo.' : '✖ O conteúdo não confere com o hash.'}</div>`; };
+  }
+  function avTela() {
+    document.querySelectorAll('#av-nav button').forEach(b => { if (b.dataset.t === AV.tela) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (AV.tela === 'dados') avDados(); else if (AV.tela === 'resultado') avResultado(); else avPassaporte();
+    $('av-body').scrollTop = 0;
+  }
+  function avaliador() {
+    const P = J.PARAMS;
+    $('avaliar').innerHTML = `<div class="two"><div><div class="phone" role="group" aria-label="Simulação do avaliador de bateria"><div class="top"><b>Avaliar bateria</b><span class="tg">SIMULAÇÃO</span></div><div class="body" id="av-body"></div>
+      <nav id="av-nav"><button data-t="dados">Dados</button><button data-t="resultado">Resultado</button><button data-t="passaporte">Passaporte</button></nav></div></div>
+      <div class="card"><h3 style="margin-top:0">Como a decisão é tomada</h3>
+      <ol class="lead" style="padding-left:20px;margin:0">
+        <li><b>Triagem técnica:</b> dano estrutural ou ${P.limite_excursoes_termicas} excursões térmicas mandam para a reciclagem. Com saúde de ${P.soh_min_remanufatura}% ou mais, a bateria fica no carro (ou é remanufaturada, se há falha localizada). De ${P.soh_min_segunda_vida}% a ${P.soh_min_remanufatura}%, vai para segunda vida. Abaixo de ${P.soh_min_segunda_vida}%, reciclagem.</li>
+        <li><b>Uso e vida útil:</b> solar, peak shaving ou backup. A duração depende de ciclos por ano, profundidade de descarga e saúde de entrada.</li>
+        <li><b>BMS:</b> backup e peak shaving exigem leitura célula a célula; se o BMS original serve, o reuso fica mais barato.</li>
+        <li><b>Custo contra o novo:</b> a readequação precisa custar menos que ${P.teto_custo_pct}% de um sistema estacionário novo.</li>
+        <li><b>Marco de 2034:</b> se a segunda vida empurra a reciclagem para depois da janela do crédito, o valor perdido entra na conta.</li></ol>
+      <p class="lbl">Premissas ilustrativas, editáveis em Visão técnica. A foto do carro e a consulta ao site do fabricante ficaram de fora: o catálogo dentro do site é mais rápido, não depende de servidor e não quebra quando o site do fabricante muda.</p></div></div>`;
+    document.querySelectorAll('#av-nav button').forEach(b => b.onclick = () => { AV.tela = b.dataset.t; avTela(); });
+    avTela();
+  }
+  const BOXES = ['p-inicio', 'intro', 'simples', 'avaliar', 'app', 'ciclo', 'tecnico', 'glossario'];
   const pageOf = k => PAGES.find(p => p.k === k) || PAGES[0];
   const fromHash = () => location.hash.replace(/^#\/?/, '');
   const go = k => { if (fromHash() === k) mostrar(k); else location.hash = '#/' + k; };
@@ -1064,7 +1178,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
           <div class="eyebrow">${ic('spark', 16)} a bateria que volta à terra</div>
           <h2 class="hero-h">Cada bateria rastreada, do carro à reciclagem</h2>
           <p class="lead">A Baterra mostra como seguir uma bateria de carro elétrico até a reciclagem, passando por uma segunda vida guardando energia, com saúde, segurança e destino final registrados num passaporte que não se adultera. Buscamos investidores e parceiros para transformar esta demonstração em solução.</p>
-          <div class="hero-cta"><button class="btn" data-go="simulacao">Simular uma bateria</button><button class="btn sec" data-go="vida">Ver a segunda vida</button><button class="btn sec" id="quero">Quero participar</button></div>
+          <div class="hero-cta"><button class="btn" data-go="avaliar">Avaliar uma bateria</button><button class="btn sec" data-go="simulacao">Simular a jornada</button><button class="btn sec" id="quero">Quero participar</button></div>
         </div>
         <div>
           <div class="hero-n">21,8<small>%</small></div>
@@ -1119,7 +1233,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       introducao();
       $('intro').querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('hide', x.dataset.sec !== p.sec));
     }
-    if (p.k === 'inicio') inicio(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'tecnico') tecnico();
+    if (p.k === 'inicio') inicio(); else if (p.k === 'avaliar') avaliador(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'tecnico') tecnico();
     document.querySelectorAll('#nav .ni').forEach(a => { if (a.dataset.k === p.k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = p.k === 'inicio' ? 'Baterra: a jornada de uma bateria' : p.title + ' · Baterra';
     const nx = PAGES[PAGES.indexOf(p) + 1];
