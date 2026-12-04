@@ -18,3 +18,7 @@ Prazo e teto do crédito (até 20% do dispêndio, gastos até 31/12/2034) vêm d
 
 Testes do núcleo: `node --test test/core.test.js`.
 
+
+## Avaliar uma bateria
+
+A página `#/avaliar` simula um app de celular: escolha o modelo do carro (catálogo com os elétricos mais vendidos no Brasil; capacidade e química de fontes públicas, peso estimado), informe saúde, histórico térmico e estado do BMS, e o núcleo devolve o destino (continua no carro, remanufatura, segunda vida com o melhor uso, ou reciclagem com a logística reversa) e o Passaporte. A lógica está em `avaliar` e `compatibilidadeBms`, em `jornada_core.js`, com testes. Tudo é simulado; confira a capacidade no manual do carro.

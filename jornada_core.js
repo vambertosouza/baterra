@@ -322,6 +322,55 @@
     return { retirada, fim, elegivel, perde, caso, dispendio, credito, perda, receita: viab.receita, custo: viab.retrofit, operacional, liquido, veredito };
   }
 
+  // ---- Catálogo: modelos vendidos no Brasil. Química e capacidade nominal vêm de fontes públicas (fabricante ou imprensa); o peso do pacote é ESTIMATIVA (kWh ÷ densidade), exceto onde o fabricante informa. Versões e anos-modelo mudam: confira no manual do carro. ----
+  const CATALOGO = [
+    { id: 'byd-dolphin-mini', marca: 'BYD', modelo: 'Dolphin Mini', quimica: 'LFP', kwh: 38, fonte: 'BYD Brasil informa 38 kWh (Blade); a imprensa cita 38,8' },
+    { id: 'byd-dolphin', marca: 'BYD', modelo: 'Dolphin', quimica: 'LFP', kwh: 44.9, fonte: 'imprensa especializada (versão de entrada)' },
+    { id: 'byd-dolphin-plus', marca: 'BYD', modelo: 'Dolphin Plus', quimica: 'LFP', kwh: 60.48, fonte: 'ficha técnica da BYD Brasil (jul/2026)' },
+    { id: 'byd-yuan-plus', marca: 'BYD', modelo: 'Yuan Plus', quimica: 'LFP', kwh: 60.48, fonte: 'imprensa especializada; versões novas chegam a 74,88 kWh' },
+    { id: 'geely-ex2', marca: 'Geely', modelo: 'EX2', quimica: 'LFP', kwh: 39.4, fonte: 'Geely/imprensa (289 km no Inmetro); versões novas têm 35 e 47 kWh' },
+    { id: 'chevrolet-spark-euv', marca: 'Chevrolet', modelo: 'Spark EUV', quimica: 'LFP', kwh: 42, fonte: 'imprensa especializada (42 kWh LFP)' },
+    { id: 'gwm-ora03-skin', marca: 'GWM', modelo: 'Ora 03 Skin', quimica: 'LFP', kwh: 48, massa: 346, fonte: 'GWM Brasil (48 kWh; pacote de 346 kg)' },
+    { id: 'gwm-ora03-gt', marca: 'GWM', modelo: 'Ora 03 GT', quimica: 'NMC', kwh: 63, massa: 363, fonte: 'GWM Brasil (63 kWh; pacote de 363 kg); química NMC segundo base pública de EVs' },
+    { id: 'volvo-ex30-lfp', marca: 'Volvo', modelo: 'EX30 (51 kWh)', quimica: 'LFP', kwh: 51, fonte: 'Grupo Toriba, importador (nov/2026)' },
+    { id: 'volvo-ex30-nmc', marca: 'Volvo', modelo: 'EX30 (69 kWh)', quimica: 'NMC', kwh: 69, fonte: 'Grupo Toriba, importador (nov/2026)' },
+  ];
+  const massaDoModelo = m => m.massa != null ? m.massa : Math.round(m.kwh * 1000 / (DENS_GENERICA[m.quimica] || 135));
+
+  // ---- BMS: o original serve ao uso da segunda vida? Premissas ilustrativas. ----
+  // bms: { estado: 'OK' (lê cada célula, sem alarmes) | 'PARCIAL' (lê só por módulo ou tem alarmes antigos) | 'FALHA' (não responde ou alarme ativo), aberto: a comunicação é acessível }
+  const BMS_EXIGE_CELULA = { SOLAR: false, PEAK: true, BACKUP: true };
+  const FRAC_BMS_NO_CUSTO = 0.4; // parte do custo "BMS novo e inversor" que é o BMS; some se o original serve
+  function compatibilidadeBms(perfilId, bms) {
+    const b = Object.assign({ estado: 'OK', aberto: true }, bms || {});
+    if (b.estado === 'FALHA') return { veredito: 'TROCAR', motivo: 'o BMS não responde ou tem alarme ativo' };
+    if (!b.aberto) return { veredito: 'TROCAR', motivo: 'sem acesso à comunicação, o sistema estacionário não consegue comandar o BMS' };
+    if (b.estado === 'PARCIAL' && BMS_EXIGE_CELULA[perfilId]) return { veredito: 'TROCAR', motivo: 'esse uso exige leitura célula a célula' };
+    return { veredito: 'ORIGINAL', motivo: b.estado === 'PARCIAL' ? 'basta a leitura por módulo neste uso' : 'lê cada célula e está sem alarmes' };
+  }
+  // Avaliação completa de uma bateria. e: { quimica, kwh, massa?, soh, retirada, danoEstrutural, excursoesTermicas, termicoAprovado, falhaLocalizada, bms }
+  function avaliar(e, eco, params) {
+    const P = params || PARAMS, E = eco || ecoPadrao(), kwh = e.kwh, massa = e.massa != null ? e.massa : Math.round(kwh * 1000 / (DENS_GENERICA[e.quimica] || 135));
+    const rota = rotear({ soh: e.soh, danoEstrutural: !!e.danoEstrutural, excursoesTermicas: e.excursoesTermicas || 0, termicoAprovado: e.termicoAprovado !== false, falhaLocalizada: !!e.falhaLocalizada }, P);
+    const perfis = Object.keys(PERFIS).map(id => {
+      const bms = compatibilidadeBms(id, e.bms), ecoUso = Object.assign({}, E, { custoBmsInversor: E.custoBmsInversor * (bms.veredito === 'ORIGINAL' ? 1 - FRAC_BMS_NO_CUSTO : 1) });
+      const viab = viabilidade(id, { quimica: e.quimica, kwh, soh: e.soh }, ecoUso, P), bal = balanco2034(e.retirada, viab.vida.anos, massa, E, viab);
+      return { id, bms, viab, bal };
+    }).sort((a, b) => b.bal.liquido - a.bal.liquido);
+    const melhor = perfis.find(x => x.viab.passaNoTeto) || null;
+    let destino = rota.rota, motivo = rota.motivo, perfil = null;
+    if (rota.rota === 'SEGUNDA_VIDA') {
+      if (!melhor) { destino = 'RECICLAGEM'; motivo = 'CUSTO_ACIMA_DO_TETO'; }
+      else if (melhor.bal.veredito === 'ESTENDER') perfil = melhor.id;
+      else { destino = 'RECICLAGEM'; motivo = melhor.bal.veredito === 'RECICLAR_PELO_INCENTIVO' ? 'INCENTIVO_MAIOR_QUE_O_REUSO' : 'REUSO_NAO_COMPENSA'; }
+    }
+    const escolhido = perfil ? perfis.find(x => x.id === perfil) : null;
+    const dispendio = E.custoReciclagemKg * massa;
+    return { rota: rota.rota, destino, motivo, perfil, escolhido, perfis, massa, kwh,
+      reciclagem: { massaKg: massa, massaNegraKg: r1(massa * P.rendimento_massa_negra), dispendio, credito: E.pctCredito * dispendio, naJanela: e.retirada <= JANELA_FIM },
+      co2eEvitadoKg: escolhido ? Math.round(escolhido.viab.kwhUtil * E.fatorFabricacao) : 0 };
+  }
+
   // ---- Passaporte de Segunda Vida: o registro do MTR/CDF acrescido de saúde, segurança e histórico térmico ----
   const TIER = { SEGUNDA_VIDA: 'SECOND_LIFE_STATIONARY', REMANUFATURA: 'REMANUFACTURE', RECICLAGEM: 'RECYCLE', MANTER_NO_VEICULO: 'KEEP_IN_VEHICLE' };
   function corpoPassaporte(d) {
@@ -348,5 +397,5 @@
     const { current_event_hash, ...corpo } = p;
     return { ok: current_event_hash === await sha(corpo.prev_event_hash + '|' + canon(corpo)) };
   }
-  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, ECO_PADRAO, ecoPadrao, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
+  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, ECO_PADRAO, ecoPadrao, CATALOGO, massaDoModelo, compatibilidadeBms, FRAC_BMS_NO_CUSTO, avaliar, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
 });
