@@ -1,0 +1,99 @@
+// Testes do núcleo (node --test). Valores de saída dependem das premissas ilustrativas do demonstrador.
+const test = require('node:test'), assert = require('node:assert/strict'), { createHash } = require('node:crypto');
+const J = require('../jornada_core.js');
+const sha = async t => createHash('sha256').update(t).digest('hex');
+const dolphin = J.MODELOS.find(m => m.id === 'dolphin');
+
+test('triagem em três rotas', () => {
+  assert.equal(J.rotear({ soh: 90 }).rota, 'REMANUFATURA');
+  assert.equal(J.rotear({ soh: 85 }).rota, 'REMANUFATURA');
+  assert.equal(J.rotear({ soh: 90, falhaLocalizada: false }).rota, 'MANTER_NO_VEICULO');
+  assert.equal(J.rotear({ soh: 76 }).rota, 'SEGUNDA_VIDA');
+  assert.equal(J.rotear({ soh: 65 }).rota, 'SEGUNDA_VIDA');
+  assert.deepEqual(J.rotear({ soh: 64 }), { rota: 'RECICLAGEM', motivo: 'SOH_ABAIXO_DO_LIMITE' });
+  assert.equal(J.rotear({ soh: 76, danoEstrutural: true }).motivo, 'DANO_ESTRUTURAL');
+  assert.equal(J.rotear({ soh: 76, excursoesTermicas: 5 }).motivo, 'HISTORICO_TERMICO_CRITICO');
+  assert.equal(J.rotear({ soh: 76, excursoesTermicas: 4 }).rota, 'SEGUNDA_VIDA');
+  assert.equal(J.rotear({ soh: 76, termicoAprovado: false }).motivo, 'ESTABILIDADE_TERMICA_REPROVADA');
+});
+
+test('duração da 2ª vida responde ao perfil, nas faixas do plano', () => {
+  const v = id => J.vidaSegunda(id, 'LFP', 76).anos;
+  assert.ok(v('BACKUP') >= 7 && v('BACKUP') <= 8, 'backup 7–8 anos');
+  assert.ok(v('PEAK') >= 3 && v('PEAK') <= 5, 'peak shaving 3–5 anos');
+  assert.ok(v('PEAK') < v('SOLAR') && v('SOLAR') < v('BACKUP'));
+  assert.equal(J.vidaSegunda('BACKUP', 'LFP', 76).limitadoPor, 'CALENDARIO');
+  assert.equal(J.vidaSegunda('PEAK', 'LFP', 76).limitadoPor, 'CICLOS');
+  assert.ok(J.vidaSegunda('SOLAR', 'LFP', 66).anos < J.vidaSegunda('SOLAR', 'LFP', 80).anos, 'saúde menor, vida menor');
+  assert.ok(J.vidaSegunda('PEAK', 'NMC', 76).anos <= J.vidaSegunda('PEAK', 'LFP', 76).anos);
+});
+
+test('viabilidade: custo de reuso contra pack novo e teto', () => {
+  const v = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76.4 });
+  assert.ok(Math.abs(v.kwhUtil - 46.2) < 0.01); // 60,48 × 76,4% (mesmo valor do exemplo do passaporte)
+  assert.ok(v.razaoPct > 0 && v.razaoPct < 100);
+  assert.equal(v.passaNoTeto, v.razaoPct < 60);
+  const pior = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 66 });
+  assert.ok(pior.razaoPct > v.razaoPct, 'menos saúde, reuso proporcionalmente mais caro');
+  const caro = J.ecoPadrao(); caro.custoBmsInversor = 900;
+  assert.equal(J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 }, caro).passaNoTeto, false);
+});
+
+test('decidir: teto de custo manda para reciclagem', () => {
+  const p = { soh: 76, quimica: 'LFP', kwh: dolphin.kwh };
+  assert.equal(J.decidir(p, 'SOLAR').rota, 'SEGUNDA_VIDA');
+  const caro = J.ecoPadrao(); caro.custoBmsInversor = 900;
+  const d = J.decidir(p, 'SOLAR', caro);
+  assert.equal(d.rota, 'RECICLAGEM'); assert.equal(d.motivo, 'CUSTO_ACIMA_DO_TETO');
+  assert.equal(J.decidir({ soh: 90, quimica: 'LFP', kwh: 50 }, 'SOLAR').rota, 'REMANUFATURA');
+  assert.equal(J.decidir({ massa: 400, soh: 76, quimica: 'LFP' }, 'SOLAR').viab.kwhUtil, J.r3(400 * 135 / 1000 * 0.76));
+});
+
+test('dilema 2034: só perde incentivo quem sai até 2034 e recicla depois', () => {
+  const v = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 });
+  const dentro = J.balanco2034(2030, 3, 403, null, v), dilema = J.balanco2034(2032, 5, 403, null, v), fora = J.balanco2034(2036, 5, 403, null, v);
+  assert.equal(dentro.caso, 'DENTRO_DA_JANELA'); assert.equal(dentro.perda, 0);
+  assert.equal(dilema.caso, 'DILEMA'); assert.ok(dilema.perda > 0);
+  assert.equal(dilema.perda, J.r3(dilema.credito)); // crédito = 20% × R$ 6/kg × 403 kg
+  assert.ok(Math.abs(dilema.credito - 0.2 * 6 * 403) < 1e-9);
+  assert.equal(fora.caso, 'FORA_DA_JANELA'); assert.equal(fora.perda, 0);
+  assert.equal(J.balanco2034(2033, 1, 403, null, v).caso, 'DENTRO_DA_JANELA'); // fim em 2034: ainda dentro
+  assert.equal(J.balanco2034(2034, 1, 403, null, v).caso, 'DILEMA'); // fim em 2035: fora
+});
+
+test('veredito do dilema: LFP tende a compensar estender; incentivo enorme inverte', () => {
+  const v = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 });
+  assert.equal(J.balanco2034(2032, 5, 403, null, v).veredito, 'ESTENDER');
+  const eco = J.ecoPadrao(); eco.custoReciclagemKg = 1e6;
+  assert.equal(J.balanco2034(2032, 5, 403, eco, v).veredito, 'RECICLAR_PELO_INCENTIVO');
+  const semValor = J.ecoPadrao(); semValor.valor.SOLAR = { energia: 0, potencia: 0 };
+  const v0 = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 }, semValor);
+  assert.equal(J.balanco2034(2032, 5, 403, semValor, v0).veredito, 'NAO_COMPENSA');
+});
+
+test('passaporte: hash encadeado, verificável e sensível a adulteração', async () => {
+  const viab = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76.4 });
+  const d = { ano: 2035, numero: 849, quimica: 'LFP', kwh: dolphin.kwh, massa: J.massaEstimada(dolphin), origem: 'Hatch Elétrico Médio - Lote 2026', anosNoVeiculo: 9.5, efc: 1420, soh: 76.4,
+    dispersaoMv: 18, excursoes: 2, fastPct: 22, rota: 'SEGUNDA_VIDA', perfil: 'SOLAR', viab, fimPrevisto: 2041, prev: 'GENESIS' };
+  const p = await J.passaporte(d, sha);
+  assert.equal(p.passport_id, 'BTR-2035-BR-000849');
+  assert.equal(p.asset_identity.pack_mass_kg, 403);
+  assert.equal(p.second_life_qualification.assigned_tier, 'SECOND_LIFE_STATIONARY');
+  assert.equal(p.second_life_qualification.recommended_duty_profile, 'SOLAR_TIME_SHIFTING');
+  assert.equal(p.second_life_qualification.derated_usable_capacity_kwh, 46.2);
+  assert.equal(p.circularity_and_compliance.tax_credit_window_eligible, false);
+  assert.equal(p.circularity_and_compliance.cdf_status, 'PENDING_END_OF_SECOND_LIFE');
+  assert.equal((await J.verificarPassaporte(p, sha)).ok, true);
+  const ruim = JSON.parse(JSON.stringify(p)); ruim.second_life_qualification.derated_usable_capacity_kwh = 55;
+  assert.equal((await J.verificarPassaporte(ruim, sha)).ok, false);
+  const p2 = await J.passaporte({ ...d, prev: p.current_event_hash }, sha);
+  assert.equal(p2.prev_event_hash, p.current_event_hash); assert.notEqual(p2.current_event_hash, p.current_event_hash);
+  const rec = await J.passaporte({ ...d, rota: 'RECICLAGEM', viab: null, fimPrevisto: 2035 }, sha);
+  assert.equal(rec.circularity_and_compliance.avoided_co2e_kg_estimated, 0);
+  assert.equal(rec.circularity_and_compliance.tax_credit_window_eligible, false);
+});
+
+test('regras antigas seguem valendo', () => {
+  assert.equal(J.triagem(70, 70), 'SEGUNDA_VIDA'); assert.equal(J.triagem(69, 70), 'RECICLAGEM');
+  const b = J.balanco([{ quimica: 'LFP', massa: 400 }], 400, J.PARAMS); assert.equal(b.elementos.Ni, 0);
+});
