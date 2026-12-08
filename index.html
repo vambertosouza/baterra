@@ -266,7 +266,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
   </div>
 </div>
-<script src="jornada_core.js"></script>
+<script src="jornada_core.js?v=marco-2034"></script>
 <script>
 (function () {
   const J = window.Jornada;
@@ -433,7 +433,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <tr><td><code>exige_cdf</code></td><td>${P.exige_cdf ? 'sim' : 'não'}</td><td>Dossiê exige o comprovante de destinação</td></tr></table>
     <h3 class="sec-t">Segunda vida estacionária: premissas econômicas (ilustrativas) ${S.step > 1 ? '— travadas depois do passo 2' : ''}</h3>
     <table><tr><th>Parâmetro</th><th>Valor</th><th>Significado</th></tr>
-    ${[['custoRecond', ECO.custoRecond, 'R$/kWh nominal: diagnóstico, desmontagem e reintegração'], ['custoBmsInversor', ECO.custoBmsInversor, 'R$/kWh nominal: BMS novo e inversor'], ['custoNovoKwh', ECO.custoNovoKwh, 'R$/kWh útil: sistema estacionário LFP novo equivalente'], ['custoReciclagemKg', ECO.custoReciclagemKg, 'R$/kg: dispêndio de reciclagem que gera crédito'], ['pctCredito', ECO.pctCredito * 100, '% do dispêndio: crédito de até 20% (Lei 15.506/2026, art. 18, § 2º)'], ['fatorFabricacao', ECO.fatorFabricacao, 'kg CO₂e por kWh de sistema novo que deixa de ser fabricado']].map(([k, v, d]) => `<tr><td><code>${k}</code></td><td><input type="number" step="any" data-e="${k}" value="${v}" ${S.step > 1 ? 'disabled' : ''}></td><td>${d}</td></tr>`).join('')}</table>
+    ${[['custoRecond', ECO.custoRecond, 'R$/kWh nominal: diagnóstico, desmontagem e reintegração'], ['custoBmsInversor', ECO.custoBmsInversor, 'R$/kWh nominal: BMS novo e inversor'], ['custoNovoKwh', ECO.custoNovoKwh, 'R$/kWh útil: sistema estacionário LFP novo equivalente'], ['custoReciclagemKg', ECO.custoReciclagemKg, 'R$/kg: dispêndio de reciclagem que gera crédito'], ['pctCredito', ECO.pctCredito * 100, '% do dispêndio elegível: cenário opcional (0 a 20%; base 0%)'], ['fatorFabricacao', ECO.fatorFabricacao, 'kg CO₂e por kWh de sistema novo que deixa de ser fabricado']].map(([k, v, d]) => `<tr><td><code>${k}</code></td><td><input type="number" step="any" data-e="${k}" value="${v}" ${k === 'pctCredito' ? 'min="0" max="20"' : ''} ${S.step > 1 ? 'disabled' : ''}></td><td>${d}</td></tr>`).join('')}</table>
     <table style="margin-top:10px"><tr><th>Perfil de uso</th><th class="n">Ciclos/ano</th><th class="n">Profundidade</th><th class="n">Taxa (C)</th><th class="n">Desgaste</th><th class="n">R$/MWh</th><th class="n">R$/kW·ano</th></tr>
     ${Object.values(J.PERFIS).map(f => `<tr><td>${f.nome}</td><td class="n">${f.ciclosAno}</td><td class="n">${f.dod * 100}%</td><td class="n">${f.crate}</td><td class="n">× ${f.estresse}</td><td class="n"><input type="number" step="any" data-ev="${f.id}.energia" value="${ECO.valor[f.id].energia}" ${S.step > 1 ? 'disabled' : ''}></td><td class="n"><input type="number" step="any" data-ev="${f.id}.potencia" value="${ECO.valor[f.id].potencia}" ${S.step > 1 ? 'disabled' : ''}></td></tr>`).join('')}</table>
     <p class="lbl">Duração da segunda vida = menor entre o limite de ciclos (orçamento de ciclos equivalentes úteis, conforme química e saúde, dividido pelo uso anual com desgaste do perfil) e o teto de envelhecimento. Tudo é premissa do demonstrador.</p>
@@ -456,7 +456,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <p class="lbl">Cada evento inclui o hash do anterior; alterar ou apagar qualquer registro quebra a corrente a partir dele. No banco real isso vem junto com tabelas que recusam UPDATE e DELETE, e com acesso por papel (RLS).</p>
     </div>`;
     t.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { S.params[i.dataset.p] = +i.value; if (!S.mtr && S.step >= 2) S.mtrKg = kgRecic(); tecnico(); });
-    t.querySelectorAll('[data-e]').forEach(i => i.onchange = () => { const k = i.dataset.e; ECO[k] = k === 'pctCredito' ? +i.value / 100 : +i.value; tecnico(); });
+    t.querySelectorAll('[data-e]').forEach(i => i.onchange = () => { const k = i.dataset.e; ECO[k] = k === 'pctCredito' ? Math.min(J.CREDITO_MAX, Math.max(0, (+i.value || 0) / 100)) : +i.value; tecnico(); });
     t.querySelectorAll('[data-ev]').forEach(i => i.onchange = () => { const [k, f] = i.dataset.ev.split('.'); ECO.valor[k][f] = +i.value; tecnico(); });
     if ($('ver')) $('ver').onclick = async () => { const v = await J.verificar(S.cadeia, sha);
       verifMsg = v.ok ? { ok: true, txt: `✓ Cadeia íntegra: ${v.total} registros verificados.` } : { ok: false, txt: `✖ Cadeia quebrada no registro #${v.primeiroInvalido}: o conteúdo foi alterado depois de gravado.` }; tecnico(); };
@@ -488,8 +488,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   }
   const usoDecisao = m => J.decidir({ soh: U.soh, quimica: m.quimica, kwh: m.kwh, danoEstrutural: U.dano, excursoesTermicas: U.excursoes }, U.perfil, ECO, S.params);
   const NOTA_VEREDITO = {
-    ESTENDER: ['ok', 'Compensa estender a vida útil: mesmo pagando o preço da janela, o saldo é positivo.'],
-    RECICLAR_PELO_INCENTIVO: ['warn', 'O reuso se paga, mas rende menos que o incentivo perdido: nestes números, reciclar até 2034 vence.'],
+    ESTENDER: ['ok', 'Neste cenário, a receita ou economia do reuso supera seu custo e qualquer ajuste fiscal selecionado.'],
+    RECICLAR_PELO_INCENTIVO: ['warn', 'Neste cenário condicional, o crédito hipotético da reciclagem direta supera o saldo operacional do reuso.'],
     NAO_COMPENSA: ['bad', 'O reuso não cobre o próprio custo nestes números. Sem margem automática: a segunda vida precisa de contas que fechem.'],
   };
   function reusoHTML(m, d, bal) {
@@ -511,19 +511,19 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <tr><td><b>Receita ou economia evitada na vida</b></td><td class="n"><b>${brl(v.receita)}</b></td></tr></table>
     <p class="lbl">Valores de exemplo, editáveis na <button type="button" class="lk" data-go="tecnico">Visão técnica</button>. O que a aplicação rende por ano soma a energia deslocada (R$/MWh) e a potência disponível (R$/kW·ano).</p>`;
     if (!bal) return h;
-    const nv = NOTA_VEREDITO[bal.veredito], lfp = m.quimica === 'LFP';
-    const caso = bal.caso === 'FORA_DA_JANELA' ? `A bateria sai do carro em ${bal.retirada}, depois da janela: não há crédito a perder, então o incentivo não pesa na decisão.`
-      : bal.caso === 'DENTRO_DA_JANELA' ? `O fim da segunda vida (${Math.round(bal.fim)}) cai dentro da janela até ${J.JANELA_FIM}: nada a perder.`
-      : `A saída do carro (${bal.retirada}) está dentro da janela, mas a segunda vida empurra a reciclagem para ${Math.round(bal.fim)}, depois do fim do crédito: é o <b>dilema de 2034</b>.`;
+    const nv = NOTA_VEREDITO[bal.veredito];
+    const caso = bal.caso === 'FORA_DA_JANELA' ? `A saída do carro (${bal.retirada}) ocorre depois da janela legal.`
+      : bal.caso === 'DENTRO_DA_JANELA' ? `O fim da segunda vida (${bal.fim}) cai dentro da janela até ${J.JANELA_FIM}; não há diferença de calendário entre as rotas.`
+      : `A saída do carro (${bal.retirada}) está dentro da janela; a reciclagem após a segunda vida (${bal.fim}) fica depois. A data não confirma acesso ao benefício.`;
     h += `<h3 class="sec-t">Balanço do marco de 2034</h3><p class="sub" style="margin-bottom:8px">${caso}</p>
-    <div class="formula"><b>Valor líquido da 2ª vida</b> = (receita ou economia − custo do reuso) − perda de incentivo na reciclagem</div>
+    <div class="formula"><b>Valor líquido da 2ª vida</b> = (receita ou economia − custo do reuso) − ajuste fiscal hipotético, quando aplicável</div>
     <table><tr><td>Receita ou economia evitada</td><td class="n">${brl(bal.receita)}</td></tr>
     <tr><td>(−) Custo do reuso</td><td class="n">${brl(bal.custo)}</td></tr>
     <tr><td>(=) Resultado da operação</td><td class="n">${brl(bal.operacional)}</td></tr>
-    <tr><td>(−) Perda de incentivo na reciclagem <span class="lbl">(${fmt(ECO.pctCredito * 100, 0)}% × ${brl(bal.dispendio)} de dispêndio${bal.perde ? '' : ', não perdido aqui'})</span></td><td class="n">${brl(bal.perda)}</td></tr>
+    <tr><td>(−) Ajuste fiscal no cenário <span class="lbl">(${bal.taxa ? fmt(bal.taxa * 100) + '% hipotético' : 'cenário-base: sem crédito'})</span></td><td class="n">${brl(bal.perda)}</td></tr>
     <tr><td><b>(=) Valor líquido da 2ª vida</b></td><td class="n"><b>${brl(bal.liquido)}</b></td></tr></table>
-    <div class="note ${nv[0]}" role="status">${nv[1]}${lfp ? ' Em baterias LFP, sem níquel e cobalto, o pó preto vale menos: antecipar a trituração só pelo crédito costuma render menos que estender o uso.' : ''}</div>
-    <p class="lbl">O crédito tributário vai ao projeto de reciclagem habilitado (Lei 15.506/2026, arts. 17 e 18). Aqui ele entra como custo de oportunidade da cadeia. Percentuais e preços são premissas ilustrativas.</p>`;
+    <div class="note ${nv[0]}" role="status">${nv[1]}</div>
+    <p class="lbl">O cenário-base não inclui crédito. Uma taxa acima de zero pressupõe, só para comparação, dispêndio elegível e projeto habilitado e selecionado. A Lei 15.506/2026 (arts. 17 e 18) fixa um teto, não uma concessão automática.</p>`;
     return h;
   }
 
@@ -634,7 +634,10 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="lbl" style="margin-top:6px">Uso previsto na segunda vida e estado da bateria ao sair do carro</div>
     ${usoHTML('i')}
     <p class="lbl" style="margin:4px 0 0"><b>Anos em segunda vida (calculado pelo uso): <span id="i-seg-v"></span></b></p>
-    <div id="i-linha"></div><div id="i-msg"></div><div id="i-reuso"></div>
+    <div id="i-linha"></div><div id="i-msg"></div>
+    <div class="ctrl"><div><label for="i-credito">Cenário de crédito fiscal (% do dispêndio elegível)</label>
+    <input type="number" id="i-credito" min="0" max="20" step="any" value="${ECO.pctCredito * 100}" aria-describedby="i-credito-nota">
+    <p class="lbl" id="i-credito-nota">0% é o cenário-base. Acima de 0% e até 20%, teste a hipótese de um projeto elegível.</p></div></div><div id="i-reuso"></div>
     <div class="grid" style="margin-top:14px">
       <div class="bat"><h3>🔧 Remanufatura</h3><div class="m">Saúde a partir de 85% com falha localizada em módulo ou BMS: é recondicionada e volta ao mercado de reposição.</div></div>
       <div class="bat"><h3>♻️ Segunda vida estacionária</h3><div class="m">Saúde entre 65% e 85%, com estabilidade térmica aprovada e reuso abaixo de 60% do custo de um sistema novo: ganha de 3 a 8 anos, conforme o uso.</div></div>
@@ -658,7 +661,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <p class="sub">O vídeo mostra por que a rede precisa de baterias: com muito sol, a geração sobra no meio do dia e falta no começo da noite (a “curva do pato”); parte da geração solar e eólica é cortada por falta de espaço na rede (<i>curtailment</i>); e a bateria responde em frações de segundo, ajudando na frequência e na estabilidade. A segunda vida entra onde espaço e peso importam menos que o preço, perto de quem consome.</p>
     <div class="grid">
       <div class="bat seg"><h3>🚌 Frotistas pesados e ônibus elétricos</h3><p><b>Dor:</b> frotas de ônibus e vans rodam em ciclos previsíveis e aposentam packs grandes em blocos padronizados.</p><p><b>Papel da Baterra:</b> gerir a passagem do pack do veículo para sistemas estacionários nas próprias garagens (carga à noite com energia solar guardada de dia), com a saúde acompanhada por módulo.</p><div><button class="btn sm sec" data-perfil="SOLAR" data-go="vida" style="margin:0">Simular solar / garagem</button></div></div>
-      <div class="bat seg"><h3>☀️ Usinas solares de geração distribuída e agronegócio</h3><p><b>Dor:</b> cortes de geração, limites de injeção no pico solar e tensão ruim em redes rurais.</p><p><b>Papel da Baterra:</b> simular a viabilidade de bancos de segunda vida junto a plantas locais, com controle de degradação e destino final garantido ao reciclador.</p><div><button class="btn sm sec" data-perfil="SOLAR" data-go="vida" style="margin:0">Simular solar / comércio</button></div></div>
+      <div class="bat seg"><h3>☀️ Usinas solares de geração distribuída e agronegócio</h3><p><b>Dor:</b> cortes de geração, limites de injeção no pico solar e tensão ruim em redes rurais.</p><p><b>Papel da Baterra:</b> simular a viabilidade de bancos de segunda vida junto a plantas locais, com controle de degradação e um exemplo de registro de encaminhamento ao reciclador.</p><div><button class="btn sm sec" data-perfil="SOLAR" data-go="vida" style="margin:0">Simular solar / comércio</button></div></div>
       <div class="bat seg"><h3>🏥 Comércio, supermercados, hospitais e data centers regionais</h3><p><b>Dor:</b> gerador a diesel caro e poluente para backup de 2 a 4 horas, e demanda contratada alta no horário de ponta.</p><p><b>Papel da Baterra:</b> certificar origem e segurança elétrica (Passaporte de Segunda Vida), o que ajuda a obter seguro patrimonial e financiamento verde para o sistema.</p><div><button class="btn sm sec" data-perfil="BACKUP" data-go="vida" style="margin:0">Simular backup</button> <button class="btn sm sec" data-perfil="PEAK" data-go="vida" style="margin:0">Simular peak shaving</button></div></div>
       <div class="bat seg"><h3>🔌 Integradores de BESS e recicladores</h3><p><b>Dor:</b> o integrador precisa comprar packs usados com garantia mínima de desempenho; o reciclador precisa prever o fluxo futuro de massa negra, inclusive de LFP.</p><p><b>Papel da Baterra:</b> um balcão de dados que liga a oferta futura de baterias aposentadas (previsão por região e química) à demanda de integradores e usinas de reciclagem.</p><div><button class="btn sm sec" data-go="ciclo" style="margin:0">Ver o Passaporte</button></div></div>
     </div>
@@ -673,22 +676,22 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <p class="sub">Para ninguém prometer o que a lei não diz, vale separar três coisas: o <b>leilão de baterias novas</b>, a <b>regulação do armazenamento</b> e o <b>incentivo à mineração urbana</b>. A segunda vida toca cada uma de um jeito diferente. Situação consultada em dezembro de 2026; isto não é parecer jurídico.</p>
     <div class="grid">
       <div class="bat seg"><h3>⚡ Leilão de reserva de capacidade (LRCAP)</h3>
-        <p><b>O que é:</b> o primeiro leilão de potência dedicado a <b>novos</b> sistemas de baterias. São dois certames: o “Armazenamento Nacional”, com conteúdo nacional e credenciamento no BNDES (marcado para 2 de dezembro de 2026), e o “Armazenamento”, sem essa exigência (4 de dezembro de 2026).</p>
-        <p><b>Contratos:</b> 15 anos, pagos por receita fixa pela potência disponível, com suprimento a partir de 1º de agosto de 2028.</p>
-        <p><b>Onde a Baterra entra:</b> não como fornecedora do leilão. Ele é desenhado para sistemas novos de grande porte, com requisitos rígidos de disponibilidade e bancabilidade. A segunda vida atua no mercado descentralizado (atrás do medidor, microrredes, frotas) e prepara a rastreabilidade para quando as baterias dos leilões chegarem ao fim da vida, a partir de 2043.</p></div>
+        <p><b>Resultados de 2 e 4 de dezembro de 2026:</b> os dois leilões selecionaram cerca de <b>3 GW de potência disponível</b> de sistemas novos. Armazenamento Nacional: 2.172,57 MW em 69 projetos. Armazenamento: 824,24 MW em 24 projetos. Os vencedores do produto nacional ainda passam pela habilitação do proponente, segundo a ANEEL.</p>
+        <p><b>Contratos:</b> 15 anos, pagos por receita fixa pela potência disponível, com início de suprimento previsto para agosto de 2028. A potência selecionada não está em operação hoje.</p>
+        <p><b>Onde a Baterra entra:</b> a demonstração explora aplicações de segunda vida, como armazenamento atrás do medidor. O resultado dos leilões não comprova contratação de baterias veiculares usadas, e o fim de um contrato não determina a data de descarte das baterias.</p></div>
       <div class="bat seg"><h3>📜 Armazenamento: Lei 15.269/2025 e ANEEL</h3>
         <p><b>O que mudou:</b> o armazenamento virou atividade própria, regulada pela ANEEL, podendo operar de forma autônoma ou integrada a outorgas de geração, transmissão ou distribuição. A ANEEL regulamentou a outorga de sistemas autônomos em junho de 2026 (Resolução Normativa 1.161/2026).</p>
         <p><b>Ponto em debate:</b> como cobrar o uso da rede na carga e na descarga, para não tributar duas vezes. Atrás do medidor a questão pesa menos, segundo a leitura do projeto.</p>
         <p><b>Ajuste na Baterra:</b> os casos de uso separam armazenamento atrás do medidor, colocalizado e autônomo, e só o primeiro tem retorno imediato para a segunda vida.</p></div>
       <div class="bat seg"><h3>⛏️ Mineração urbana: Lei 15.506/2026</h3>
-        <p><b>O que diz:</b> a lei cria a Política Nacional de Minerais Críticos e Estratégicos e inclui baterias na mineração urbana. Prevê crédito fiscal de até 20% do dispêndio com beneficiamento, transformação e mineração urbana, sobre gastos feitos <b>até 31/12/2034</b> (arts. 17 e 18). O total é limitado a R$ 1 bilhão por ano entre 2030 e 2034, e créditos não usados podem ser usados até 31/12/2034.</p>
-        <p><b>O dilema:</b> a onda de elétricos de 2024–2026 chega ao fim da primeira vida por volta de 2034–2036. A segunda vida leva a reciclagem para a década de 2040, depois do incentivo. A simulação mostra quanto isso custa e quando vale a pena.</p>
+        <p><b>O que diz:</b> a Lei 15.506/2026 prevê crédito fiscal de até 20% do dispêndio elegível realizado <b>até 31/12/2034</b> (arts. 17 e 18). A taxa efetiva e o acesso ao benefício dependem dos requisitos legais, incluindo regulamentação, pré-habilitação e seleção. A data por si só não torna uma bateria ou uma operação elegível.</p>
+        <p><b>O que a simulação compara:</b> quando a reciclagem é adiada para depois da janela, é possível testar se um crédito hipotético mudaria a comparação entre reuso e reciclagem direta. O cenário-base não presume benefício fiscal.</p>
         <p><b>Proposta do projeto (não está na lei):</b> reconhecer o reuso estacionário certificado como etapa intermediária legítima, e adaptar incentivos à reciclagem de baterias LFP depois da segunda vida.</p></div>
       <div class="bat seg"><h3>🧭 Posicionamento</h3>
-        <p>A Baterra é a camada de dados e rastreabilidade que destrava o mercado descentralizado de segunda vida: laudo de saúde e segurança, histórico térmico, registro encadeado e destino final garantido. E que prepara a cadeia de reciclagem para a onda de baterias LFP depois de 2034.</p>
+        <p>A demonstração da Baterra mostra como organizar os dados de origem, saúde e histórico térmico de uma bateria, com um registro encadeado e o <b>destino informado na simulação</b>. Esse registro não comprova a destinação real.</p>
         <div><button class="btn sm sec" data-go="vida" style="margin:0">Ver o balanço de 2034</button> <button class="btn sm sec" data-go="ciclo" style="margin:0">Ver o Passaporte</button></div></div>
     </div>
-    <p class="src">Fontes: <a href="https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2026/Lei/l15506.htm" target="_blank" rel="noopener">Lei 15.506/2026</a>; <a href="https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2025/Lei/L15269.htm" target="_blank" rel="noopener">Lei 15.269/2025</a>; <a href="https://www.gov.br/mme/pt-br/acesso-a-informacao/legislacao/portarias/2026/portaria-normativa-mme-n-136-2026.pdf" target="_blank" rel="noopener">Portaria Normativa MME 136/2026</a>; <a href="https://lefosse.com/?p=39645" target="_blank" rel="noopener">Lefosse (editais ANEEL, leilões nº 05 e 06/2026)</a>. Não acompanhei o resultado dos leilões.</p>
+    <p class="src">Fontes: <a href="https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2026/Lei/l15506.htm" target="_blank" rel="noopener">Lei 15.506/2026</a>; <a href="https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2025/Lei/L15269.htm" target="_blank" rel="noopener">Lei 15.269/2025</a>; <a href="https://www.gov.br/mme/pt-br/acesso-a-informacao/legislacao/portarias/2026/portaria-normativa-mme-n-136-2026.pdf" target="_blank" rel="noopener">Portaria Normativa MME 136/2026</a>; <a href="https://www.epe.gov.br/pt/imprensa/noticias/brasil-inaugura-uma-nova-etapa-do-setor-eletrico-com-a-contratacao-de-3-gw-em-sistemas-de-armazenamento-em-baterias" target="_blank" rel="noopener">EPE: resultados dos leilões de armazenamento</a>; <a href="https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/nota-a-imprensa-leilao-de-reserva-de-capacidade-para-armazenamento-de-energia-do-dia-2-12" target="_blank" rel="noopener">ANEEL: habilitação dos vencedores do produto nacional</a>.</p>
     </section>
     <section class="card" data-sec="fontes"><ul class="src">${FONTES.map(f => `<li>${f[1] ? `<a href="${f[1]}" target="_blank" rel="noopener">${f[0]}</a>` : f[0]}</li>`).join('')}</ul></section>`;
     const live = () => {
@@ -699,7 +702,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       $('i-linha').innerHTML = linhaSVG(t);
       const dentro = t.reciclagemDentroJanela, ret = t.retiradaDentroJanela;
       $('i-msg').innerHTML = `<div class="note ${ret ? 'ok' : 'warn'}" role="status">Comprado em <b>${t.compra}</b>, o carro entrega a bateria por volta de <b>${t.retirada}</b>${t.segunda ? ` e, com segunda vida, ela só chega à reciclagem por volta de <b>${t.fim}</b>` : d.rota === 'REMANUFATURA' ? ', e ela volta ao mercado por remanufatura' : ', indo direto à reciclagem'}. ${!t.segunda && d.rota === 'REMANUFATURA' ? '' : dentro ? `Isso fica <b>dentro</b> da janela do crédito (até ${t.janelaFim}).` : ret ? `A saída do carro fica dentro da janela do crédito (até ${t.janelaFim}), mas a reciclagem acontece <b>depois</b> dela.` : `Tudo isso acontece <b>depois</b> do fim da janela do crédito (${t.janelaFim}).`}</div>`;
-      const bal = sv ? J.balanco2034(t.retirada, v.vida.anos, J.massaEstimada(m), ECO, v) : null;
+      const bal = sv ? J.balanco2034(t.retirada, anosSeg, J.massaEstimada(m), ECO, v) : null;
       $('i-reuso').innerHTML = reusoHTML(m, d, bal);
       $('i-reuso').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
     };
@@ -707,6 +710,11 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     $('i-compra').onchange = e => { I.compra = +e.target.value; live(); };
     $('i-carro').oninput = e => { I.carro = +e.target.value; live(); };
     $('i-vmodelo').onchange = e => { I.modelo = e.target.value; live(); };
+    $('i-credito').onchange = e => {
+      ECO.pctCredito = Math.min(J.CREDITO_MAX, Math.max(0, (+e.target.value || 0) / 100));
+      e.target.value = ECO.pctCredito * 100;
+      live();
+    };
     usoBind('i', live);
     const modelo = () => {
       const mm = J.MODELOS.find(x => x.id === I.modelo), nm = mm.quimica === 'LFP' ? [['Li', 'Lítio'], ['Fe', 'Ferro e fosfato'], ['grafite', 'Grafite']] : [['Li', 'Lítio'], ['Ni', 'Níquel'], ['Mn', 'Manganês'], ['Co', 'Cobalto'], ['grafite', 'Grafite']];
@@ -983,7 +991,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
         ${P.verif ? `<div class="note ${P.verif.ok ? 'ok' : 'bad'}" role="status">${P.verif.ok ? '✓ Passaporte íntegro: o hash confere com o conteúdo.' : '✖ Passaporte alterado depois de emitido: o hash não confere.'}</div>` : ''}
         <p class="lbl">O hash anterior liga o passaporte ao último registro do livro de custódia (${C.cadeia.length ? 'registro nº ' + C.cadeia.length : 'ainda vazio: avance o ciclo para encadear'}). Rótulos de segurança e do laboratório são exemplos, e a tensão nominal e o número de ciclos são ilustrativos.</p></div>
       <div><table><tr><th>O que consta</th><th>MTR e CDF</th><th>Passaporte</th></tr>${SIM_NAO.map(([n, a, b]) => `<tr><td>${n}</td><td class="${a ? 'sim' : 'nao'}">${a ? 'Sim' : 'Não'}</td><td class="${b === 'sim' ? 'sim' : ''}">${b === 'sim' ? 'Sim' : b[0].toUpperCase() + b.slice(1)}</td></tr>`).join('')}</table>
-        <p class="lbl">Enquanto o manifesto só registra o peso, o passaporte carrega o que decide se uma bateria pode ser reusada, segurada e financiada. O hash garante que cada kWh reaproveitado e cada quilo de material tenha um único registro, sem dupla contagem de créditos de carbono ou de logística reversa.</p></div></div>`;
+        <p class="lbl">Enquanto o manifesto só registra o peso, o passaporte carrega o que decide se uma bateria pode ser reusada, segurada e financiada. O encadeamento por hash permite detectar alterações no conteúdo registrado na demonstração. Ele não verifica a destinação real nem impede, sozinho, a dupla contagem fora do simulador.</p></div></div>`;
     $('c-json').textContent = JSON.stringify(mostra, null, 2);
     $('c-pv').onclick = async () => { P.verif = await J.verificarPassaporte(mostra, sha); cPass(true); };
     $('c-pa').onclick = () => { P.adulterado = !P.adulterado; P.verif = null; cPass(true); };
@@ -1052,7 +1060,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   ];
   // ---------- Avaliar uma bateria (tela de celular) ----------
   const AV = { modelo: 'byd-dolphin', quim: 'LFP', kwh: 50, soh: 72, idade: 8, ciclos: 1200, exc: 0, dano: false, falha: false, termico: true, bms: 'OK', aberto: true, retirada: 2033, tela: 'dados' };
-  const MOTIVO_AV = Object.assign({}, MOTIVO, { INCENTIVO_MAIOR_QUE_O_REUSO: 'o incentivo que se perderia pesa mais que o ganho do reuso', REUSO_NAO_COMPENSA: 'o reuso não paga o custo de readequar a bateria' });
+  const MOTIVO_AV = Object.assign({}, MOTIVO, { INCENTIVO_MAIOR_QUE_O_REUSO: 'o crédito hipotético selecionado favorece a reciclagem direta neste cenário', REUSO_NAO_COMPENSA: 'o reuso não paga o custo de readequar a bateria' });
   const BMS_TXT = { OK: 'Lê cada célula, sem alarmes', PARCIAL: 'Lê só por módulo ou tem alarmes antigos', FALHA: 'Não responde ou tem alarme ativo' };
   const avModelo = () => AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
   function avCalc() {
@@ -1115,11 +1123,11 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       h += `<div class="box"><h3>Usos possíveis</h3><table><tr><th>Uso</th><th class="n">Vida</th><th class="n">Líquido</th><th>BMS</th></tr>${a.perfis.map(p => `<tr ${p.id === a.perfil ? 'style="background:var(--ok-bg)"' : ''}><td>${J.PERFIS[p.id].curto}${p.viab.passaNoTeto ? '' : ' ✖'}</td><td class="n">${fmt(p.viab.vida.anos)} a</td><td class="n">${brl(p.bal.liquido)}</td><td>${p.bms.veredito === 'ORIGINAL' ? 'Original serve' : 'Trocar'}</td></tr>`).join('')}</table>
         <p class="lbl" style="margin:8px 0 0">✖ = custo acima do teto de ${J.PARAMS.teto_custo_pct}% de um sistema novo. BMS: ${a.perfis[0].bms.motivo}.</p></div>`;
       if (e) h += `<div class="box"><h3>Por que compensa</h3><p style="margin:0;font-size:14px">Readequar custa ${fmt(e.viab.razaoPct, 0)}% de um sistema novo equivalente (${brl(e.viab.retrofit)} contra ${brl(e.viab.novoEq)}). Evita cerca de ${fmt(a.co2eEvitadoKg, 0)} kg de CO₂e de fabricação.</p>
-        <p class="lbl" style="margin:8px 0 0">${e.bal.caso === 'DILEMA' ? `Atenção: a segunda vida empurra a reciclagem para ${e.bal.fim}, depois de 2034, e faz perder um crédito estimado de ${brl(e.bal.perda)}. Esse valor já foi descontado do líquido.` : e.bal.caso === 'DENTRO_DA_JANELA' ? 'A reciclagem ao fim do uso cai dentro da janela do crédito (até 2034).' : 'A saída é depois de 2034: não há crédito a perder nem a ganhar.'}</p></div>`;
+        <p class="lbl" style="margin:8px 0 0">${e.bal.taxa && e.bal.caso === 'DILEMA' ? `Cenário condicional: o ajuste de ${brl(e.bal.perda)} já foi descontado do líquido porque a reciclagem seria após a janela. Não indica direito ao benefício.` : e.bal.taxa ? 'A janela fiscal não altera o saldo deste cenário.' : 'Cenário-base, sem crédito fiscal. O cenário condicional pode ser configurado em Vida da bateria.'}</p></div>`;
     }
     if (a.destino === 'RECICLAGEM' || sv) h += `<div class="box"><h3>${sv ? 'Ao fim da segunda vida: reciclagem' : 'Logística reversa'}</h3>
       <ol style="margin:0;padding-left:20px;font-size:14px"><li>Manifesto (MTR) com o peso do pacote: ${fmt(r.massaKg, 0)} kg.</li><li>Coleta por transportador licenciado até o reciclador.</li><li>Desmontagem e trituração: cerca de ${fmt(r.massaNegraKg, 0)} kg de massa negra (premissa de ${Math.round(J.PARAMS.rendimento_massa_negra * 100)}% do peso).</li><li>Refino e comprovante (CDF): os metais voltam à fabricação de novas baterias.</li></ol>
-      <p class="lbl" style="margin:8px 0 0">${r.naJanela ? `Crédito estimado de até ${brl(r.credito)} (20% de ${brl(r.dispendio)} de dispêndio, Lei 15.506/2026, art. 18, § 2º), se o dispêndio ocorrer até 2034.` : 'Saída depois de 2034: sem direito ao crédito da lei.'}</p></div>`;
+      <p class="lbl" style="margin:8px 0 0">${r.naJanela && r.taxa ? `Crédito hipotético da reciclagem direta: ${brl(r.credito)} (${fmt(r.taxa * 100)}% de ${brl(r.dispendio)}), se o projeto e o dispêndio atenderem aos requisitos legais.` : r.naJanela ? 'Cenário-base: nenhum crédito fiscal foi presumido.' : 'A saída do carro ocorre após a janela legal.'}</p></div>`;
     h += `<p class="lbl">Dados e valores simulados. Capacidade e química vêm de fontes públicas; confira no manual do carro.</p><button class="btn sec" id="av-pass">Gerar o Passaporte de Segunda Vida</button>`;
     $('av-body').innerHTML = h; $('av-pass').onclick = () => { AV.tela = 'passaporte'; avTela(); };
   }
@@ -1150,7 +1158,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
         <li><b>Uso e vida útil:</b> solar, peak shaving ou backup. A duração depende de ciclos por ano, profundidade de descarga e saúde de entrada.</li>
         <li><b>BMS:</b> backup e peak shaving exigem leitura célula a célula; se o BMS original serve, o reuso fica mais barato.</li>
         <li><b>Custo contra o novo:</b> a readequação precisa custar menos que ${P.teto_custo_pct}% de um sistema estacionário novo.</li>
-        <li><b>Marco de 2034:</b> se a segunda vida empurra a reciclagem para depois da janela do crédito, o valor perdido entra na conta.</li></ol>
+        <li><b>Marco de 2034:</b> o cenário-base usa crédito zero. Apenas no cenário condicional a hipótese de crédito afeta a comparação quando a reciclagem direta cabe na janela e a pós-reuso fica fora dela.</li></ol>
       <p class="lbl">Premissas ilustrativas, editáveis em Visão técnica. A foto do carro e a consulta ao site do fabricante ficaram de fora: o catálogo dentro do site é mais rápido, não depende de servidor e não quebra quando o site do fabricante muda.</p></div></div>`;
     document.querySelectorAll('#av-nav button').forEach(b => b.onclick = () => { AV.tela = b.dataset.t; avTela(); });
     avTela();
@@ -1177,7 +1185,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
         <div>
           <div class="eyebrow">${ic('spark', 16)} a bateria que volta à terra</div>
           <h2 class="hero-h">Cada bateria rastreada, do carro à reciclagem</h2>
-          <p class="lead">A Baterra mostra como seguir uma bateria de carro elétrico até a reciclagem, passando por uma segunda vida guardando energia, com saúde, segurança e destino final registrados num passaporte que não se adultera. Buscamos investidores e parceiros para transformar esta demonstração em solução.</p>
+          <p class="lead">A Baterra mostra como seguir uma bateria de carro elétrico até a reciclagem, passando por uma segunda vida guardando energia, com saúde, segurança e destino informado na simulação, registrados num passaporte com verificação de integridade. Buscamos investidores e parceiros para transformar esta demonstração em solução.</p>
           <div class="hero-cta"><button class="btn" data-go="avaliar">Avaliar uma bateria</button><button class="btn sec" data-go="simulacao">Simular a jornada</button><button class="btn sec" id="quero">Quero participar</button></div>
         </div>
         <div>
@@ -1192,7 +1200,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <h2 class="sec-h">O que é a solução</h2>
     <div class="grid">
       <div class="bat seg"><h3>O que é</h3><p>Uma plataforma de dados e rastreabilidade para baterias de veículos elétricos. Ela registra cada passo da vida da bateria em um livro encadeado por hash: fabricação, uso, saúde, segunda vida e reciclagem. A demonstração desta página mostra isso com baterias inventadas.</p></div>
-      <div class="bat seg"><h3>Objetivo</h3><p>Fechar o ciclo: provar que o reuso estacionário certificado dá mais valor que triturar cedo demais, evitar dupla contagem de carbono e de logística reversa, e preparar a cadeia de reciclagem para a onda de baterias LFP depois de 2034.</p></div>
+      <div class="bat seg"><h3>Objetivo</h3><p>Comparar o reuso estacionário e a reciclagem em cenários de exemplo e mostrar como os registros ajudam a acompanhar a destinação e a identificar dupla contagem dentro da simulação.</p></div>
       <div class="bat seg"><h3>Quem idealizou</h3><p><b>Vamberto Oliveira de Souza</b>, doutor em Desenvolvimento e Meio Ambiente pela UFPE e pesquisador em logística reversa de resíduos de equipamentos elétricos e eletrônicos (REEE). Autor do manuscrito do projeto IGT-BUM (2026), que dá base às faixas de vida útil, ao problema e às regras desta demonstração.</p></div>
     </div>
     <h2 class="sec-h">Onde atuamos</h2>
