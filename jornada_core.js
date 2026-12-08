@@ -260,12 +260,14 @@
     BACKUP: { id: 'BACKUP', nome: 'Backup / contingência', curto: 'Backup', ciclosAno: 12, dod: 0.8, crate: 0.5, estresse: 1.0, duty: 'BACKUP_CONTINGENCY',
       desc: 'Poucos ciclos completos por ano (hospitais, telecom, condomínios): o que vale é estar disponível e responder rápido.' },
   };
+  const CREDITO_MAX = 0.20; // teto legal, não uma estimativa de concessão
+  const taxaCredito = valor => Math.min(CREDITO_MAX, Math.max(0, Number(valor) || 0));
   const ECO_PADRAO = {
     custoRecond: 250,        // R$/kWh nominal: diagnóstico, desmontagem e reintegração
     custoBmsInversor: 350,   // R$/kWh nominal: BMS novo e inversor
     custoNovoKwh: 1400,      // R$/kWh útil: sistema estacionário LFP novo equivalente
-    custoReciclagemKg: 6,    // R$/kg: dispêndio de reciclagem que gera crédito
-    pctCredito: 0.20,        // Lei 15.506/2026, art. 18, § 2º: crédito de até 20% do dispêndio
+    custoReciclagemKg: 6,    // R$/kg: dispêndio ilustrativo para o cenário condicional
+    pctCredito: 0,           // cenário-base: nenhuma elegibilidade presumida
     fatorFabricacao: 60,     // kg CO2e por kWh de sistema novo que deixa de ser fabricado
     valor: { SOLAR: { energia: 900, potencia: 0 }, PEAK: { energia: 700, potencia: 350 }, BACKUP: { energia: 0, potencia: 450 } }, // R$/MWh e R$/kW·ano
   };
@@ -311,15 +313,16 @@
     const viab = viabilidade(perfilId, { quimica: p.quimica, kwh: kwhEstimado(p), soh: p.soh }, eco, params);
     return viab.passaNoTeto ? { ...r, viab } : { rota: 'RECICLAGEM', motivo: 'CUSTO_ACIMA_DO_TETO', viab };
   }
-  // Dilema 2034: o valor líquido da 2ª vida desconta o incentivo que se perde quando a reciclagem cai depois da janela.
-  // Só perde quem poderia usar a janela (saída do carro até 2034) e a empurra para depois dela. O crédito vai para o projeto de reciclagem (até 20% do dispêndio).
+  // A data é uma condição do cenário, não prova de elegibilidade fiscal.
   function balanco2034(retirada, anosSegunda, massaKg, eco, viab) {
-    const E = eco || ecoPadrao(), fim = retirada + anosSegunda, elegivel = retirada <= JANELA_FIM, perde = elegivel && fim > JANELA_FIM;
-    const dispendio = E.custoReciclagemKg * massaKg, credito = E.pctCredito * dispendio, perda = perde ? credito : 0;
+    const E = eco || ecoPadrao(), fim = retirada + Math.round(anosSegunda);
+    const naJanela = retirada <= JANELA_FIM, cruzaJanela = naJanela && fim > JANELA_FIM;
+    const taxa = taxaCredito(E.pctCredito), dispendio = E.custoReciclagemKg * massaKg;
+    const credito = naJanela ? taxa * dispendio : 0, perda = cruzaJanela ? credito : 0;
     const operacional = viab.receita - viab.retrofit, liquido = operacional - perda;
     const veredito = liquido > 0 ? 'ESTENDER' : operacional > 0 ? 'RECICLAR_PELO_INCENTIVO' : 'NAO_COMPENSA';
-    const caso = !elegivel ? 'FORA_DA_JANELA' : perde ? 'DILEMA' : 'DENTRO_DA_JANELA';
-    return { retirada, fim, elegivel, perde, caso, dispendio, credito, perda, receita: viab.receita, custo: viab.retrofit, operacional, liquido, veredito };
+    const caso = !naJanela ? 'FORA_DA_JANELA' : cruzaJanela ? 'DILEMA' : 'DENTRO_DA_JANELA';
+    return { retirada, fim, naJanela, cruzaJanela, taxa, caso, dispendio, credito, perda, receita: viab.receita, custo: viab.retrofit, operacional, liquido, veredito };
   }
 
   // ---- Catálogo: modelos vendidos no Brasil. Química e capacidade nominal vêm de fontes públicas (fabricante ou imprensa); o peso do pacote é ESTIMATIVA (kWh ÷ densidade), exceto onde o fabricante informa. Versões e anos-modelo mudam: confira no manual do carro. ----
@@ -367,7 +370,7 @@
     const escolhido = perfil ? perfis.find(x => x.id === perfil) : null;
     const dispendio = E.custoReciclagemKg * massa;
     return { rota: rota.rota, destino, motivo, perfil, escolhido, perfis, massa, kwh,
-      reciclagem: { massaKg: massa, massaNegraKg: r1(massa * P.rendimento_massa_negra), dispendio, credito: E.pctCredito * dispendio, naJanela: e.retirada <= JANELA_FIM },
+      reciclagem: { massaKg: massa, massaNegraKg: r1(massa * P.rendimento_massa_negra), dispendio, credito: e.retirada <= JANELA_FIM ? taxaCredito(E.pctCredito) * dispendio : 0, taxa: taxaCredito(E.pctCredito), naJanela: e.retirada <= JANELA_FIM },
       co2eEvitadoKg: escolhido ? Math.round(escolhido.viab.kwhUtil * E.fatorFabricacao) : 0 };
   }
 
@@ -397,5 +400,5 @@
     const { current_event_hash, ...corpo } = p;
     return { ok: current_event_hash === await sha(corpo.prev_event_hash + '|' + canon(corpo)) };
   }
-  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, ECO_PADRAO, ecoPadrao, CATALOGO, massaDoModelo, compatibilidadeBms, FRAC_BMS_NO_CUSTO, avaliar, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
+  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, CREDITO_MAX, ECO_PADRAO, ecoPadrao, CATALOGO, massaDoModelo, compatibilidadeBms, FRAC_BMS_NO_CUSTO, avaliar, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
 });

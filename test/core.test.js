@@ -49,22 +49,29 @@ test('decidir: teto de custo manda para reciclagem', () => {
   assert.equal(J.decidir({ massa: 400, soh: 76, quimica: 'LFP' }, 'SOLAR').viab.kwhUtil, J.r3(400 * 135 / 1000 * 0.76));
 });
 
-test('dilema 2034: só perde incentivo quem sai até 2034 e recicla depois', () => {
-  const v = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 });
-  const dentro = J.balanco2034(2030, 3, 403, null, v), dilema = J.balanco2034(2032, 5, 403, null, v), fora = J.balanco2034(2036, 5, 403, null, v);
-  assert.equal(dentro.caso, 'DENTRO_DA_JANELA'); assert.equal(dentro.perda, 0);
-  assert.equal(dilema.caso, 'DILEMA'); assert.ok(dilema.perda > 0);
-  assert.equal(dilema.perda, J.r3(dilema.credito)); // crédito = 20% × R$ 6/kg × 403 kg
-  assert.ok(Math.abs(dilema.credito - 0.2 * 6 * 403) < 1e-9);
-  assert.equal(fora.caso, 'FORA_DA_JANELA'); assert.equal(fora.perda, 0);
-  assert.equal(J.balanco2034(2033, 1, 403, null, v).caso, 'DENTRO_DA_JANELA'); // fim em 2034: ainda dentro
-  assert.equal(J.balanco2034(2034, 1, 403, null, v).caso, 'DILEMA'); // fim em 2035: fora
+test('marco de 2034: base sem crédito e cenário condicional limitado ao teto', () => {
+  const viab = { receita: 1600, retrofit: 1300 };
+  const base = J.balanco2034(2034, 1, 403, null, viab);
+  assert.equal(base.caso, 'DILEMA'); assert.equal(base.credito, 0);
+  assert.equal(base.perda, 0); assert.equal(base.liquido, 300);
+  assert.equal(base.veredito, 'ESTENDER');
+
+  const eco = { ...J.ecoPadrao(), pctCredito: 0.2 };
+  const cenario = J.balanco2034(2034, 1, 403, eco, viab);
+  assert.ok(Math.abs(cenario.perda - 483.6) < 1e-9);
+  assert.equal(cenario.veredito, 'RECICLAR_PELO_INCENTIVO');
+  assert.equal(J.balanco2034(2033, 1, 403, eco, viab).caso, 'DENTRO_DA_JANELA');
+  assert.equal(J.balanco2034(2033, 1, 403, eco, viab).perda, 0);
+  assert.equal(J.balanco2034(2035, 1, 403, eco, viab).credito, 0);
+  assert.equal(J.balanco2034(2035, 1, 403, eco, viab).caso, 'FORA_DA_JANELA');
+  assert.equal(J.balanco2034(2034, 2, 403, { ...eco, pctCredito: 0.5 }, viab).taxa, 0.2);
+  assert.equal(J.balanco2034(2034, 2, 403, { ...eco, pctCredito: -0.1 }, viab).taxa, 0);
 });
 
 test('veredito do dilema: LFP tende a compensar estender; incentivo enorme inverte', () => {
   const v = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 });
   assert.equal(J.balanco2034(2032, 5, 403, null, v).veredito, 'ESTENDER');
-  const eco = J.ecoPadrao(); eco.custoReciclagemKg = 1e6;
+  const eco = J.ecoPadrao(); eco.custoReciclagemKg = 1e6; eco.pctCredito = 0.2;
   assert.equal(J.balanco2034(2032, 5, 403, eco, v).veredito, 'RECICLAR_PELO_INCENTIVO');
   const semValor = J.ecoPadrao(); semValor.valor.SOLAR = { energia: 0, potencia: 0 };
   const v0 = J.viabilidade('SOLAR', { quimica: 'LFP', kwh: dolphin.kwh, soh: 76 }, semValor);
@@ -132,4 +139,12 @@ test('avaliar: BMS original aproveitável barateia o reuso; BMS com falha encare
   const liq = (a, id) => a.perfis.find(p => p.id === id).bal.liquido;
   assert.ok(liq(ok, 'BACKUP') > liq(ruim, 'BACKUP'));
   assert.equal(ruim.perfis.every(p => p.bms.veredito === 'TROCAR'), true);
+});
+
+test('avaliação do lote de exemplo não presume crédito fiscal de reciclagem', () => {
+  const bateria = { quimica: 'LFP', kwh: 50, massa: 403, soh: 55, retirada: 2034 };
+  const eco = { ...J.ecoPadrao(), pctCredito: 0.2 };
+  assert.equal(J.avaliar(bateria).reciclagem.credito, 0);
+  assert.ok(Math.abs(J.avaliar(bateria, eco).reciclagem.credito - 483.6) < 1e-9);
+  assert.equal(J.avaliar({ ...bateria, retirada: 2035 }, eco).reciclagem.credito, 0);
 });

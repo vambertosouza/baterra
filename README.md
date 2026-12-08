@@ -10,11 +10,11 @@ Todos os valores (pesos, percentuais de metais, fatores de carbono) são premiss
 
 - **Triagem em três rotas**: remanufatura (saúde a partir de 85%, com falha localizada), segunda vida estacionária (65% a 85%, térmica aprovada e reuso abaixo de 60% do custo de um sistema novo) e reciclagem.
 - **Perfis de uso**: solar/comércio, peak shaving e backup. A duração da segunda vida deixa de ser um slider fixo e responde a ciclos por ano, profundidade de descarga e taxa de potência.
-- **Viabilidade econômica** (custo do reuso contra pack novo) e **balanço do marco de 2034** (valor líquido = receita − custo − perda de incentivo).
+- **Viabilidade econômica** (custo do reuso contra pack novo) e **balanço do marco de 2034** (valor líquido = receita − custo − eventual ajuste fiscal do cenário).
 - **Passaporte de Segunda Vida** na página Ciclo fechado, com hash encadeado ao livro de custódia, contrastado com MTR/CDF.
 - Páginas novas: **Casos de uso** (B2B) e **Leilões e regulação** (LRCAP, Lei 15.269/2025, Lei 15.506/2026).
 
-Prazo e teto do crédito (até 20% do dispêndio, gastos até 31/12/2034) vêm da Lei 15.506/2026, arts. 17 e 18. Todos os demais números (custos, receitas, ciclos, durações) são premissas ilustrativas, editáveis na Visão técnica.
+Prazo e teto do crédito (até 20% do dispêndio elegível, gastos até 31/12/2034) vêm da Lei 15.506/2026, arts. 17 e 18. A base usa 0%; uma taxa positiva é uma hipótese condicional de elegibilidade, não um crédito concedido. Todos os demais números (custos, receitas, ciclos, durações) são premissas ilustrativas, editáveis na Visão técnica.
 
 Testes do núcleo: `node --test test/core.test.js`.
 
