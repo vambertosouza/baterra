@@ -92,7 +92,8 @@ dl { margin:10px 0 0; } dt { font-weight:600; margin-top:10px; } dd { margin:2px
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
 .chips button { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; cursor:pointer; }
 .chips button[aria-pressed="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 14%,transparent); font-weight:600; }
-.ctrl { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:10px 0; } .ctrl label { font-size:14px; color:var(--ink2); display:block; }
+.ctrl { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:10px 0; }
+.ctrl > * { min-width:0; max-width:100%; } .ctrl label { font-size:14px; color:var(--ink2); display:block; }
 select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); max-width:100%; }
 svg.fig { width:100%; height:auto; display:block; } svg.fig text { fill:var(--ink); font:12px system-ui,sans-serif; } svg.fig .m { fill:var(--ink2); }
 .legend { display:grid; grid-template-columns:28px 1fr; gap:6px 10px; margin:10px 0; font-size:14px; } .legend .num { width:22px; height:22px; border-radius:50%; background:var(--ink); color:var(--surface); font-size:12px; display:grid; place-items:center; font-weight:700; }
