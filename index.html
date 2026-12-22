@@ -294,7 +294,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
   </div>
 </div>
-<script src="jornada_core.js?v=marco-2034"></script>
+<script src="jornada_core.js?v=referencias-1"></script>
 <script src="avaliacao_core.js?v=1"></script>
 <script>
 (function () {
@@ -691,7 +691,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="grid">
       <div class="bat seg"><h3>🚌 Frotistas pesados e ônibus elétricos</h3><p><b>Dor:</b> frotas de ônibus e vans rodam em ciclos previsíveis e aposentam packs grandes em blocos padronizados.</p><p><b>Papel da Baterra:</b> gerir a passagem do pack do veículo para sistemas estacionários nas próprias garagens (carga à noite com energia solar guardada de dia), com a saúde acompanhada por módulo.</p><div><button class="btn sm sec" data-perfil="SOLAR" data-go="vida" style="margin:0">Simular solar / garagem</button></div></div>
       <div class="bat seg"><h3>☀️ Usinas solares de geração distribuída e agronegócio</h3><p><b>Dor:</b> cortes de geração, limites de injeção no pico solar e tensão ruim em redes rurais.</p><p><b>Papel da Baterra:</b> simular a viabilidade de bancos de segunda vida junto a plantas locais, com controle de degradação e um exemplo de registro de encaminhamento ao reciclador.</p><div><button class="btn sm sec" data-perfil="SOLAR" data-go="vida" style="margin:0">Simular solar / comércio</button></div></div>
-      <div class="bat seg"><h3>🏥 Comércio, supermercados, hospitais e data centers regionais</h3><p><b>Dor:</b> gerador a diesel caro e poluente para backup de 2 a 4 horas, e demanda contratada alta no horário de ponta.</p><p><b>Papel da Baterra:</b> certificar origem e segurança elétrica (Passaporte de Segunda Vida), o que ajuda a obter seguro patrimonial e financiamento verde para o sistema.</p><div><button class="btn sm sec" data-perfil="BACKUP" data-go="vida" style="margin:0">Simular backup</button> <button class="btn sm sec" data-perfil="PEAK" data-go="vida" style="margin:0">Simular peak shaving</button></div></div>
+      <div class="bat seg"><h3>🏥 Comércio, supermercados, hospitais e data centers regionais</h3><p><b>Dor:</b> gerador a diesel caro e poluente para backup de 2 a 4 horas, e demanda contratada alta no horário de ponta.</p><p><b>Papel da Baterra:</b> reunir os registros declarados de origem e condição elétrica (Passaporte de Segunda Vida), que podem apoiar a análise de seguro patrimonial e financiamento verde para o sistema.</p><div><button class="btn sm sec" data-perfil="BACKUP" data-go="vida" style="margin:0">Simular backup</button> <button class="btn sm sec" data-perfil="PEAK" data-go="vida" style="margin:0">Simular peak shaving</button></div></div>
       <div class="bat seg"><h3>🔌 Integradores de BESS e recicladores</h3><p><b>Dor:</b> o integrador precisa comprar packs usados com garantia mínima de desempenho; o reciclador precisa prever o fluxo futuro de massa negra, inclusive de LFP.</p><p><b>Papel da Baterra:</b> um balcão de dados que liga a oferta futura de baterias aposentadas (previsão por região e química) à demanda de integradores e usinas de reciclagem.</p><div><button class="btn sm sec" data-go="ciclo" style="margin:0">Ver o Passaporte</button></div></div>
     </div>
     <h3 class="sec-t">Onde a bateria fica em relação ao medidor</h3>
@@ -1012,13 +1012,13 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       soh: U.soh, dispersaoMv: U.dispersao, excursoes: U.excursoes, fastPct: U.fast, rota: d.rota, perfil: U.perfil, viab: d.viab, fimPrevisto: fim, eco: ECO, prev }, sha);
     if (tok !== passTok) return;
     const mostra = JSON.parse(JSON.stringify(p));
-    if (P.adulterado) mostra.second_life_qualification.derated_usable_capacity_kwh = Math.round((mostra.second_life_qualification.derated_usable_capacity_kwh + 10) * 10) / 10;
-    const jan = p.circularity_and_compliance.tax_credit_window_eligible;
+    if (P.adulterado) mostra.second_life_assessment.derated_usable_capacity_kwh = Math.round((mostra.second_life_assessment.derated_usable_capacity_kwh + 10) * 10) / 10;
+    const jan = p.circularity_record.tax_credit_window_eligible;
     $('c-pass-out').innerHTML = `<div class="note ${sv || d.rota === 'REMANUFATURA' ? 'ok' : 'warn'}" role="status"><b>Rota atribuída: ${ROT_ROTA[d.rota]}.</b> ${MOTIVO[d.motivo][0].toUpperCase() + MOTIVO[d.motivo].slice(1)}. ${sv ? `Uso recomendado: ${J.PERFIS[U.perfil].nome}.` : ''} Reciclagem prevista por volta de ${fim}: ${jan ? 'dentro' : 'fora'} da janela do crédito.</div>
       <div class="two" style="margin-top:12px"><div><pre class="json" id="c-json" tabindex="0" aria-label="Passaporte de Segunda Vida em JSON"></pre>
         <p><button class="btn sec" id="c-pv" style="margin-left:0">Verificar o passaporte</button> <button class="btn sec" id="c-pa">${P.adulterado ? 'Desfazer a adulteração' : 'Simular adulteração da capacidade útil'}</button></p>
         ${P.verif ? `<div class="note ${P.verif.ok ? 'ok' : 'bad'}" role="status">${P.verif.ok ? '✓ Passaporte íntegro: o hash confere com o conteúdo.' : '✖ Passaporte alterado depois de emitido: o hash não confere.'}</div>` : ''}
-        <p class="lbl">O hash anterior liga o passaporte ao último registro do livro de custódia (${C.cadeia.length ? 'registro nº ' + C.cadeia.length : 'ainda vazio: avance o ciclo para encadear'}). Rótulos de segurança e do laboratório são exemplos, e a tensão nominal e o número de ciclos são ilustrativos.</p></div>
+        <p class="lbl">O hash anterior liga o passaporte ao último registro do livro de custódia (${C.cadeia.length ? 'registro nº ' + C.cadeia.length : 'ainda vazio: avance o ciclo para encadear'}). O laboratório é fictício. Certificação não faz parte da demonstração: a norma citada é só referência técnica de desenho. A tensão nominal e o número de ciclos são ilustrativos.</p></div>
       <div><table><tr><th>O que consta</th><th>MTR e CDF</th><th>Passaporte</th></tr>${SIM_NAO.map(([n, a, b]) => `<tr><td>${n}</td><td class="${a ? 'sim' : 'nao'}">${a ? 'Sim' : 'Não'}</td><td class="${b === 'sim' ? 'sim' : ''}">${b === 'sim' ? 'Sim' : b[0].toUpperCase() + b.slice(1)}</td></tr>`).join('')}</table>
         <p class="lbl">Enquanto o manifesto só registra o peso, o passaporte carrega o que decide se uma bateria pode ser reusada, segurada e financiada. O encadeamento por hash permite detectar alterações no conteúdo registrado na demonstração. Ele não verifica a destinação real nem impede, sozinho, a dupla contagem fora do simulador.</p></div></div>`;
     $('c-json').textContent = JSON.stringify(mostra, null, 2);
@@ -1220,7 +1220,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     if (tok !== passTok || AV.tela !== 'passaporte') return;
     $('av-body').innerHTML = `<div class="box"><h3>Passaporte</h3><pre class="json" id="av-json" tabindex="0" aria-label="Passaporte em JSON" style="font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:none"></pre>
       <button class="btn sec" id="av-vp">Verificar o passaporte</button><div id="av-vr"></div>
-      <p class="lbl" style="margin:8px 0 0">Dispersão de células, carga rápida, laboratório e certificações são valores fictícios de demonstração. O hash liga o passaporte a este registro inicial.</p></div>`;
+      <p class="lbl" style="margin:8px 0 0">Dispersão de células, carga rápida e laboratório são valores fictícios de demonstração. Certificação não faz parte da demonstração: a norma citada é só referência técnica de desenho. O hash liga o passaporte a este registro inicial.</p></div>`;
     $('av-json').textContent = JSON.stringify(p, null, 2);
     $('av-vp').onclick = async () => { const v = await J.verificarPassaporte(JSON.parse($('av-json').textContent), sha); $('av-vr').innerHTML = `<div class="note ${v.ok ? 'ok' : 'bad'}" role="status">${v.ok ? '✓ Passaporte íntegro: o hash confere com o conteúdo.' : '✖ O conteúdo não confere com o hash.'}</div>`; };
   }

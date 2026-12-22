@@ -384,9 +384,9 @@
       prev_event_hash: d.prev,
       asset_identity: { chemistry: d.quimica, nominal_capacity_kwh: r1(d.kwh * 10) / 10, nominal_voltage_v: d.tensao || 400, pack_mass_kg: d.massa, oem_origin_masked: d.origem },
       first_life_telemetry_summary: { years_in_vehicle: d.anosNoVeiculo, total_equivalent_full_cycles: d.efc, soh_at_retirement_pct: d.soh, cell_voltage_spread_mv: d.dispersaoMv, thermal_excursions_over_50c: d.excursoes, dc_fast_charge_share_pct: d.fastPct },
-      second_life_qualification: { inspection_date: d.ano + '-08-14', accredited_lab_id: d.lab || 'LAB-PE-04', assigned_tier: TIER[d.rota], recommended_duty_profile: sv ? pf.duty : null,
-        derated_usable_capacity_kwh: r1(kwhUtil), max_c_rate_allowed: sv ? pf.crate : null, bms_retrofit_completed: !!sv, safety_certifications: sv ? ['UL_1974_EQUIV', 'ABNT_NBR_STORAGE'] : [] },
-      circularity_and_compliance: { mtr_document_id: 'MTR-' + (d.fimPrevisto || d.ano) + '-99182', cdf_status: sv ? 'PENDING_END_OF_SECOND_LIFE' : d.rota === 'RECICLAGEM' ? 'PENDING_RECYCLER' : 'NOT_APPLICABLE',
+      second_life_assessment: { inspection_date: d.ano + '-08-14', fictitious_lab_id: d.lab || 'LAB-FICTICIO-04', assigned_tier: TIER[d.rota], recommended_duty_profile: sv ? pf.duty : null,
+        derated_usable_capacity_kwh: r1(kwhUtil), max_c_rate_allowed: sv ? pf.crate : null, bms_retrofit_completed: !!sv, referencias_normativas: sv ? ['UL 1974 (referência técnica de desenho; atendimento não avaliado)'] : [] },
+      circularity_record: { mtr_document_id: 'MTR-' + (d.fimPrevisto || d.ano) + '-99182', cdf_status: sv ? 'PENDING_END_OF_SECOND_LIFE' : d.rota === 'RECICLAGEM' ? 'PENDING_RECYCLER' : 'NOT_APPLICABLE',
         avoided_co2e_kg_estimated: sv ? Math.round(kwhUtil * E.fatorFabricacao) : 0, tax_credit_window_eligible: (d.fimPrevisto || d.ano) <= JANELA_FIM, double_counting_lock: true },
     };
   }
