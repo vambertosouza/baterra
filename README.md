@@ -22,3 +22,9 @@ Testes do núcleo: `node --test test/core.test.js`.
 ## Avaliar uma bateria
 
 A página `#/avaliar` simula um app de celular: escolha o modelo do carro (catálogo com os elétricos mais vendidos no Brasil; capacidade e química de fontes públicas, peso estimado), informe saúde, histórico térmico e estado do BMS, e o núcleo devolve o destino (continua no carro, remanufatura, segunda vida com o melhor uso, ou reciclagem com a logística reversa) e o Passaporte. A lógica está em `avaliar` e `compatibilidadeBms`, em `jornada_core.js`, com testes. Tudo é simulado; confira a capacidade no manual do carro.
+
+## Registro de avaliação pós-primeira vida (protótipo)
+
+A página `#/registro` é um cadastro documental simulado, com três baterias fictícias: conclusão da avaliação, rota proposta, aceite do próximo operador e execução comprovada são registros separados, sobre a mesma cadeia de custódia. A lógica está em `avaliacao_core.js`. Não avalia a bateria, não atesta segurança e não é certificação.
+
+Testes: `node --test test/*.test.js`.

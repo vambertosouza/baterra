@@ -258,6 +258,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <div id="avaliar" class="hide"></div>
       <div id="app" class="hide"></div>
       <div id="ciclo" class="hide"></div>
+      <div id="registro" class="hide"></div>
       <div id="tecnico" class="hide"></div>
       <div id="glossario" class="hide"><div class="card"><dl>
       <dt id="g-0">Saúde da bateria (SoH)</dt><dd>Quanto da capacidade original ela ainda segura. 100% é como nova; 55% segura pouco mais da metade.</dd>
@@ -294,6 +295,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   </div>
 </div>
 <script src="jornada_core.js?v=marco-2034"></script>
+<script src="avaliacao_core.js?v=1"></script>
 <script>
 (function () {
   const J = window.Jornada;
@@ -1051,6 +1053,57 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     cRender();
   }
 
+  // ---------- Registro de avaliação pós-primeira vida (SIMULAÇÃO documental) ----------
+  const AV2 = window.Avaliacao;
+  let R = null, rMsg = {};
+  const R_ERRO = { ENCERRAMENTO_BLOQUEADO: 'Encerramento bloqueado' };
+  function rCaso(c) {
+    const p = c.parecer.dados, dia = e => e.ts.slice(8, 10) + '/' + e.ts.slice(5, 7);
+    const linha = (rot, html) => `<div class="opt"><div><span class="lbl">${rot}</span><br>${html}</div></div>`;
+    const versoes = c.pareceres.map(e => { const d = e.dados, vigente = d.versao === p.versao;
+      return `<div style="margin-top:4px"><b>v${d.versao}${vigente ? ' (vigente)' : ' (preservada)'}</b> · ${AV2.CONCLUSOES[d.conclusao]}<br><span class="lbl">${d.organizacao} · ${d.data.split('-').reverse().join('/')} · ${d.documento}${d.lacuna ? '<br>Lacuna: ' + d.lacuna : ''}${d.restricoes.length ? '<br>Restrições: ' + d.restricoes.join('; ') : ''}${d.motivo ? '<br>Motivo da revisão: ' + d.motivo + ' · Autoria: ' + d.autoria : ''}</span></div>`; }).join('');
+    const tom = c.situacao === 'ENCERRADA' ? 'ok' : 'warn';
+    return `<div class="card" id="r-${c.id}" style="margin-bottom:14px"><h2>${c.id}</h2>
+      <div class="note ${tom}" role="status" style="margin-top:6px"><b>${AV2.SITUACOES[c.situacao]}.</b></div>
+      ${linha('Evento de custódia', `Aceite em ${dia(c.custodia)}: ${c.custodia.dados.de} → ${c.custodia.dados.para}<br><code>${c.custodia.hash.slice(0, 16)}…</code>`)}
+      ${linha('Conclusão da avaliação', versoes)}
+      ${linha('Rota proposta', c.rota ? AV2.ROTAS[c.rota.dados.rota] : 'Nenhuma')}
+      ${linha('Aceite do próximo operador', c.aceite ? `${c.aceite.dados.operador}, em ${dia(c.aceite)}` : 'Não há')}
+      ${linha('Execução comprovada', c.comprovado ? `${c.desfecho.dados.documento}, em ${dia(c.desfecho)}` : 'Não há')}
+      ${c.recebimentos.length ? linha('Recebimento por terceiro', 'Registrado. Não comprova o destino.') : ''}
+      ${c.situacao === 'ENCERRADA' ? '' : `${linha('O que impede o encerramento', c.impedimentos.join('<br>'))}
+      <button class="btn sec" data-r="encerrar" data-id="${c.id}" style="margin-left:0">Tentar encerrar</button> <button class="btn sec" data-r="receber" data-id="${c.id}">Registrar recebimento por terceiro</button>`}
+      ${rMsg[c.id] ? `<div class="note bad" role="alert">${rMsg[c.id]}</div>` : ''}</div>`;
+  }
+  async function rRender() {
+    const rel = AV2.relatorio(R, AV2.IDS), integro = await J.verificar(R, sha);
+    const linhas = rel.casos.map(c => `<tr><td>${c.id}</td><td>${AV2.CONCLUSOES[c.parecer.dados.conclusao]} (v${c.parecer.dados.versao})</td><td>${c.rota ? AV2.ROTAS[c.rota.dados.rota] : '—'}</td><td>${c.aceite ? 'Sim' : 'Não'}</td><td>${c.comprovado ? 'Sim' : 'Não'}</td><td>${AV2.SITUACOES[c.situacao]}</td></tr>`).join('');
+    const n = (v, rot, id) => `<div class="fact"><b id="${id}">${v}</b><span>${rot}</span></div>`;
+    $('r-rel').innerHTML = `<h2>Relatório</h2><div class="facts">
+      ${n(rel.segundaVidaComprovada, 'segunda vida comprovada', 'r-sv')}${n(rel.aceitasAguardando.length, 'aceita, aguardando comprovação', 'r-ag')}${n(rel.retidas.length, 'retida', 'r-ret')}${n(rel.reciclagemComprovada, 'reciclagem comprovada', 'r-rc')}${n(rel.encerramentosIndevidos, 'encerramentos indevidos', 'r-ind')}</div>
+      <div style="overflow:auto"><table><thead><tr><th>Bateria</th><th>Conclusão</th><th>Rota proposta</th><th>Aceite</th><th>Comprovado</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <p class="lbl">Aceite não é entrada em uso. ${rel.total} baterias fictícias, ${R.length} registros encadeados, ${integro.ok ? 'cadeia íntegra' : 'cadeia alterada'}.</p>`;
+    $('r-casos').innerHTML = rel.casos.map(rCaso).join('');
+    $('r-casos').querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.id; rMsg = {};
+      try {
+        if (b.dataset.r === 'receber') await AV2.registrar(R, sha, 'RECEBIMENTO', id, { por: 'Terceiro fictício' });
+        else await AV2.registrar(R, sha, 'ENCERRAMENTO', id, {});
+      } catch (e) { rMsg[id] = (R_ERRO[e.message] || e.message) + ': ' + AV2.estado(R, id).impedimentos.join('; ') + '.'; }
+      rRender();
+    });
+  }
+  async function registro() {
+    if (!R) {
+      $('registro').innerHTML = `<div class="note warn" style="margin:0 0 14px" role="note"><b>Cadastro documental simulado, com dados fictícios.</b> Registra o que documentos de exemplo declaram. Não avalia a bateria, não atesta segurança, não é certificação, passaporte regulatório nem declaração de conformidade.</div>
+        <div class="card" id="r-rel" style="margin-bottom:14px"></div><div class="grid" id="r-casos" style="align-items:start"></div>
+        <button class="btn sec" id="r-reset" style="margin-left:0">Recomeçar a simulação</button>`;
+      R = await AV2.simulacao(sha);
+      $('r-reset').onclick = async () => { R = await AV2.simulacao(sha); rMsg = {}; rRender(); };
+    }
+    rRender();
+  }
+
   // ---------- Navegação: barra lateral, busca (Ctrl K) e rotas por #/ ----------
   const ICON = {
     home: '<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -1081,6 +1134,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
     { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
     { g: 'Simular', k: 'ciclo', box: 'ciclo', label: 'Ciclo fechado', title: 'Ciclo fechado', lead: 'O livro de custódia (quem entregou, quem aceitou, onde a bateria está) e o Passaporte de Segunda Vida.', icon: 'loop', kw: 'passaporte segunda vida telemetria laudo inspeção json mtr cdf custódia frota regulador auditor qr página pública lacuna papéis' },
+    { g: 'Simular', k: 'registro', box: 'registro', label: 'Registro de avaliação', title: 'Registro de avaliação pós-primeira vida', lead: 'O que cada documento declarou sobre a bateria, o que foi proposto, quem aceitou e o que foi comprovado.', icon: 'check', kw: 'parecer versão elegível inconclusiva retida aceite operador desfecho comprovado relatório custódia' },
     { g: 'Aprofundar', k: 'tecnico', box: 'tecnico', label: 'Visão técnica', title: 'Visão técnica', icon: 'code', kw: 'parâmetros regra hash sha-256 balanço elementar certificados dupla contagem premissas econômicas teto de custo perfis de uso' },
     { g: 'Aprofundar', k: 'fontes', box: 'intro', sec: 'fontes', label: 'Fontes', title: 'Fontes', icon: 'link', kw: 'referências links bibliografia' },
     { g: 'Aprofundar', k: 'glossario', box: 'glossario', label: 'Glossário', title: 'Glossário', lead: 'O que significam estas palavras.', icon: 'book', kw: 'dicionário termos significado' }
@@ -1190,7 +1244,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     document.querySelectorAll('#av-nav button').forEach(b => b.onclick = () => { AV.tela = b.dataset.t; avTela(); });
     avTela();
   }
-  const BOXES = ['p-inicio', 'intro', 'simples', 'avaliar', 'app', 'ciclo', 'tecnico', 'glossario'];
+  const BOXES = ['p-inicio', 'intro', 'simples', 'avaliar', 'app', 'ciclo', 'registro', 'tecnico', 'glossario'];
   const pageOf = k => PAGES.find(p => p.k === k) || PAGES[0];
   const fromHash = () => location.hash.replace(/^#\/?/, '');
   const go = k => { if (fromHash() === k) mostrar(k); else location.hash = '#/' + k; };
@@ -1277,7 +1331,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       introducao();
       $('intro').querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('hide', x.dataset.sec !== p.sec));
     }
-    if (p.k === 'inicio') inicio(); else if (p.k === 'avaliar') avaliador(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'tecnico') tecnico();
+    if (p.k === 'inicio') inicio(); else if (p.k === 'avaliar') avaliador(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'registro') registro(); else if (p.k === 'tecnico') tecnico();
     document.querySelectorAll('#nav .ni').forEach(a => { if (a.dataset.k === p.k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = p.k === 'inicio' ? 'Baterra: custódia e rastreabilidade de baterias' : p.title + ' · Baterra';
     const nx = PAGES[PAGES.indexOf(p) + 1];
