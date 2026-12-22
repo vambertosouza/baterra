@@ -85,19 +85,19 @@ test('passaporte: hash encadeado, verificável e sensível a adulteração', asy
   const p = await J.passaporte(d, sha);
   assert.equal(p.passport_id, 'BTR-2035-BR-000849');
   assert.equal(p.asset_identity.pack_mass_kg, 403);
-  assert.equal(p.second_life_qualification.assigned_tier, 'SECOND_LIFE_STATIONARY');
-  assert.equal(p.second_life_qualification.recommended_duty_profile, 'SOLAR_TIME_SHIFTING');
-  assert.equal(p.second_life_qualification.derated_usable_capacity_kwh, 46.2);
-  assert.equal(p.circularity_and_compliance.tax_credit_window_eligible, false);
-  assert.equal(p.circularity_and_compliance.cdf_status, 'PENDING_END_OF_SECOND_LIFE');
+  assert.equal(p.second_life_assessment.assigned_tier, 'SECOND_LIFE_STATIONARY');
+  assert.equal(p.second_life_assessment.recommended_duty_profile, 'SOLAR_TIME_SHIFTING');
+  assert.equal(p.second_life_assessment.derated_usable_capacity_kwh, 46.2);
+  assert.equal(p.circularity_record.tax_credit_window_eligible, false);
+  assert.equal(p.circularity_record.cdf_status, 'PENDING_END_OF_SECOND_LIFE');
   assert.equal((await J.verificarPassaporte(p, sha)).ok, true);
-  const ruim = JSON.parse(JSON.stringify(p)); ruim.second_life_qualification.derated_usable_capacity_kwh = 55;
+  const ruim = JSON.parse(JSON.stringify(p)); ruim.second_life_assessment.derated_usable_capacity_kwh = 55;
   assert.equal((await J.verificarPassaporte(ruim, sha)).ok, false);
   const p2 = await J.passaporte({ ...d, prev: p.current_event_hash }, sha);
   assert.equal(p2.prev_event_hash, p.current_event_hash); assert.notEqual(p2.current_event_hash, p.current_event_hash);
   const rec = await J.passaporte({ ...d, rota: 'RECICLAGEM', viab: null, fimPrevisto: 2035 }, sha);
-  assert.equal(rec.circularity_and_compliance.avoided_co2e_kg_estimated, 0);
-  assert.equal(rec.circularity_and_compliance.tax_credit_window_eligible, false);
+  assert.equal(rec.circularity_record.avoided_co2e_kg_estimated, 0);
+  assert.equal(rec.circularity_record.tax_credit_window_eligible, false);
 });
 
 test('regras antigas seguem valendo', () => {
@@ -147,4 +147,10 @@ test('avaliação do lote de exemplo não presume crédito fiscal de reciclagem'
   assert.equal(J.avaliar(bateria).reciclagem.credito, 0);
   assert.ok(Math.abs(J.avaliar(bateria, eco).reciclagem.credito - 483.6) < 1e-9);
   assert.equal(J.avaliar({ ...bateria, retirada: 2035 }, eco).reciclagem.credito, 0);
+});
+
+test('o passaporte não apresenta certificação, equivalência nem laboratório acreditado', async () => {
+  const p = await J.passaporte({ ano: 2034, quimica: 'LFP', kwh: 50, massa: 403, soh: 76, rota: 'SEGUNDA_VIDA', perfil: 'SOLAR', viab: J.viabilidade('SOLAR', { quimica: 'LFP', kwh: 50, soh: 76 }), prev: 'GENESIS' }, sha);
+  assert.doesNotMatch(JSON.stringify(p), /certific|EQUIV|accredit|compliance|ABNT/i);
+  assert.match(p.second_life_assessment.referencias_normativas[0], /referência técnica de desenho; atendimento não avaliado/);
 });
