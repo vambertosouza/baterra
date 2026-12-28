@@ -294,7 +294,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
   </div>
 </div>
-<script src="jornada_core.js?v=referencias-1"></script>
+<script src="jornada_core.js?v=historico-1"></script>
 <script src="avaliacao_core.js?v=1"></script>
 <script>
 (function () {
@@ -1130,7 +1130,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Entender', k: 'dentro', box: 'intro', sec: 'dentro', label: 'Por dentro da bateria', title: 'Como é uma bateria por dentro', icon: 'cell', kw: 'células bms refrigeração carcaça lfp nmc lítio níquel cobalto manganês grafite modelo' },
     { g: 'Entender', k: 'b2b', box: 'intro', sec: 'b2b', label: 'Casos de uso', title: 'Onde a segunda vida resolve um problema de rede', icon: 'spark', kw: 'b2b frotistas ônibus vans usina solar geração distribuída agronegócio hospital supermercado data center diesel backup integrador bess reciclador marketplace curva do pato curtailment peak shaving atrás do medidor colocalizado autônomo' },
     { g: 'Entender', k: 'regulacao', box: 'intro', sec: 'regulacao', label: 'Leilões e regulação', title: 'Leilões de baterias, regulação e o marco de 2034', icon: 'check', kw: 'lrcap leilão reserva de capacidade aneel lei 15269 lei 15506 bndes conteúdo nacional tusd tust crédito fiscal mineração urbana 2034 minerais críticos' },
-    { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
+    { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'arquivo importar histórico de bateria avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
     { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
     { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
     { g: 'Simular', k: 'ciclo', box: 'ciclo', label: 'Ciclo fechado', title: 'Ciclo fechado', lead: 'O livro de custódia (quem entregou, quem aceitou, onde a bateria está) e o Passaporte de Segunda Vida.', icon: 'loop', kw: 'passaporte segunda vida telemetria laudo inspeção json mtr cdf custódia frota regulador auditor qr página pública lacuna papéis' },
@@ -1140,13 +1140,14 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Aprofundar', k: 'glossario', box: 'glossario', label: 'Glossário', title: 'Glossário', lead: 'O que significam estas palavras.', icon: 'book', kw: 'dicionário termos significado' }
   ];
   // ---------- Avaliar uma bateria (tela de celular) ----------
-  const AV = { modelo: 'byd-dolphin', quim: 'LFP', kwh: 50, soh: 72, idade: 8, ciclos: 1200, exc: 0, dano: false, falha: false, termico: true, bms: 'OK', aberto: true, retirada: 2033, tela: 'dados' };
+  const AV = { modelo: 'byd-dolphin', quim: 'LFP', kwh: 50, soh: 72, idade: 8, ciclos: 1200, exc: 0, dano: false, falha: false, termico: true, bms: 'OK', aberto: true, retirada: 2033, tela: 'dados', arq: null, arqErro: '' };
   const MOTIVO_AV = Object.assign({}, MOTIVO, { INCENTIVO_MAIOR_QUE_O_REUSO: 'o crédito hipotético selecionado favorece a reciclagem direta neste cenário', REUSO_NAO_COMPENSA: 'o reuso não paga o custo de readequar a bateria' });
   const BMS_TXT = { OK: 'Lê cada célula, sem alarmes', PARCIAL: 'Lê só por módulo ou tem alarmes antigos', FALHA: 'Não responde ou tem alarme ativo' };
-  const avModelo = () => AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
+  // Carro lido do arquivo do Histórico de Bateria; os textos já chegam limpos de J.lerHistorico.
+  const avModelo = () => AV.modelo === 'arquivo' ? { id: 'arquivo', marca: AV.arq.marca, modelo: AV.arq.modelo, quimica: AV.arq.quimica, kwh: AV.arq.kwh, fonte: 'arquivo do Histórico de Bateria' } : AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
   function avCalc() {
     const m = avModelo();
-    return J.avaliar({ quimica: m.quimica, kwh: m.kwh, massa: m.id === 'outro' ? undefined : J.massaDoModelo(m), soh: AV.soh, retirada: AV.retirada, danoEstrutural: AV.dano, excursoesTermicas: AV.exc,
+    return J.avaliar({ quimica: m.quimica, kwh: m.kwh, massa: m.id === 'outro' || m.id === 'arquivo' ? undefined : J.massaDoModelo(m), soh: AV.soh, retirada: AV.retirada, danoEstrutural: AV.dano, excursoesTermicas: AV.exc,
       termicoAprovado: AV.termico, falhaLocalizada: AV.falha, bms: { estado: AV.bms, aberto: AV.aberto } }, ECO);
   }
   const avFrase = a => {
@@ -1156,26 +1157,53 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     if (sv) return `Já não serve ao carro, mas guarda energia por cerca de ${fmt(e.viab.vida.anos)} anos em ${J.PERFIS[a.perfil].curto.toLowerCase()}. Valor líquido estimado: ${brl(e.bal.liquido)}.`;
     const t = MOTIVO_AV[a.motivo]; return 'Segue para a reciclagem: ' + t + '.';
   };
+  const avDia = s => s ? s.split('-').reverse().join('/') : '';
+  // De onde veio a saúde usada agora. Só aparece enquanto o carro do arquivo está escolhido.
+  function avOrigem() {
+    const q = AV.arq, s = q && q.saude; if (!q || AV.modelo !== 'arquivo') return '';
+    if (!s) return `O arquivo ainda não tem resultado de saúde. Os ${fmt(AV.soh)}% são só um exemplo ou um ajuste seu.`;
+    if (AV.soh !== s.usada) return `Saúde alterada na tela. O arquivo informa ${fmt(s.valor)}%.`;
+    const de = s.fonte === 'referencia' ? `Saúde de uma medição independente${s.data ? ' de ' + avDia(s.data) : ''}: ${fmt(s.valor)}%.`
+      : `Saúde estimada por recargas: ${fmt(s.valor)}%${s.faixa ? `, com dispersão de ${fmt(s.faixa[0])}% a ${fmt(s.faixa[1])}%` : ''}. ${q.validado ? '' : 'O método ainda não foi validado; use só como teste.'}`;
+    return de + (s.valor > 100 ? ' Aqui o cálculo usa 100%.' : '');
+  }
+  async function avAbrir(f) {
+    AV.arqErro = '';
+    try {
+      if (f.size > 100000) throw new Error('O arquivo é grande demais para ser do Histórico de Bateria.');
+      const q = J.lerHistorico(await f.text()); AV.arq = q; AV.modelo = 'arquivo';
+      AV.soh = q.saude ? q.saude.usada : 72; // sem resultado, volta ao exemplo: nunca herda a saúde de outro carro
+      if (q.ano && q.geradoEm) AV.idade = Math.max(0, +q.geradoEm.slice(0, 4) - q.ano);
+    } catch (e) { AV.arqErro = e.message; }
+    if (AV.tela === 'dados') { avDados(); $('av-arq').focus(); }
+  }
+  function avCaixaArquivo() {
+    const q = AV.arq;
+    return `<div class="box"><h3>Tem um arquivo de dados?</h3><p class="lbl" id="av-arqd" style="margin:0">Abra o arquivo baixado no Histórico de Bateria. Ele é lido só neste aparelho e não é enviado a ninguém.</p>
+      <button class="btn sec" id="av-arq" aria-describedby="av-arqd">${q ? 'Abrir outro arquivo' : 'Abrir arquivo de dados'}</button><input type="file" id="av-arqi" accept=".json,application/json" hidden>
+      <div role="status">${AV.arqErro ? `<div class="note bad">${AV.arqErro}</div>` : ''}${q ? `<div class="note ok"><b>${q.codigo ? q.codigo + ' · ' : ''}${q.marca} ${q.modelo}${q.ano ? ' ' + q.ano : ''}</b><br>Arquivo${q.geradoEm ? ' de ' + avDia(q.geradoEm) : ''}${q.recargas != null ? ', com ' + fmt(q.recargas) + (q.recargas === 1 ? ' recarga válida' : ' recargas válidas') : ''}.</div>
+      <p class="lbl" style="margin:8px 0 0">O arquivo não traz ciclos, histórico térmico, danos, BMS nem ano de saída. Confira esses campos abaixo: eles começam com valores de exemplo.</p>` : ''}</div></div>`;
+  }
   function avLive() {
     const a = avCalc(), ok = a.destino !== 'RECICLAGEM', el = $('av-live'); if (!el) return;
     el.className = 'note ' + (ok ? 'ok' : 'warn'); el.setAttribute('role', 'status');
     el.innerHTML = `<b>${ROT_ROTA[a.destino]}${a.perfil ? ' · ' + J.PERFIS[a.perfil].curto : ''}</b><br>${avFrase(a)}`;
   }
   function avSync() {
-    const m = avModelo(); $('av-sohv').textContent = AV.soh; $('av-excv').textContent = AV.exc;
+    const m = avModelo(); $('av-sohv').textContent = fmt(AV.soh); $('av-soho').textContent = avOrigem(); $('av-excv').textContent = AV.exc;
     $('av-info').textContent = AV.modelo === 'outro' ? 'Informe a química e a capacidade do pacote.' : `${m.quimica} · ${fmt(m.kwh, 2)} kWh · pacote ≈ ${fmt(J.massaDoModelo(m), 0)} kg${m.massa ? '' : ' (estimado)'}. Fonte: ${m.fonte}.`;
     $('av-outro').classList.toggle('hide', AV.modelo !== 'outro'); avLive();
   }
   function avDados() {
     const marcas = [...new Set(J.CATALOGO.map(m => m.marca))];
-    $('av-body').innerHTML = `<div class="box"><h3>Qual é o carro?</h3>
+    $('av-body').innerHTML = avCaixaArquivo() + `<div class="box"><h3>Qual é o carro?</h3>
       <label for="av-modelo" class="lbl">Escolha o modelo e a capacidade vem pronta</label>
-      <select id="av-modelo" style="width:100%">${marcas.map(b => `<optgroup label="${b}">${J.CATALOGO.filter(m => m.marca === b).map(m => `<option value="${m.id}" ${m.id === AV.modelo ? 'selected' : ''}>${m.modelo} · ${fmt(m.kwh, 1)} kWh ${m.quimica}</option>`).join('')}</optgroup>`).join('')}<option value="outro" ${AV.modelo === 'outro' ? 'selected' : ''}>Outro modelo: digitar</option></select>
+      <select id="av-modelo" style="width:100%">${AV.arq ? `<option value="arquivo" ${AV.modelo === 'arquivo' ? 'selected' : ''}>Do arquivo: ${AV.arq.modelo} · ${fmt(AV.arq.kwh, 2)} kWh ${AV.arq.quimica}</option>` : ''}${marcas.map(b => `<optgroup label="${b}">${J.CATALOGO.filter(m => m.marca === b).map(m => `<option value="${m.id}" ${m.id === AV.modelo ? 'selected' : ''}>${m.modelo} · ${fmt(m.kwh, 1)} kWh ${m.quimica}</option>`).join('')}</optgroup>`).join('')}<option value="outro" ${AV.modelo === 'outro' ? 'selected' : ''}>Outro modelo: digitar</option></select>
       <p class="lbl" id="av-info"></p>
       <div id="av-outro" class="hide"><label for="av-quim" class="lbl">Química</label><select id="av-quim" style="width:100%"><option ${AV.quim === 'LFP' ? 'selected' : ''}>LFP</option><option ${AV.quim === 'NMC' ? 'selected' : ''}>NMC</option></select>
         <label for="av-kwh" class="lbl">Capacidade nominal (kWh)</label><input type="number" id="av-kwh" min="10" max="150" step="0.1" value="${AV.kwh}"></div></div>
       <div class="box"><h3>Saúde e histórico</h3>
-      <label for="av-soh" class="lbl">Saúde (SoH): <b id="av-sohv"></b>%</label><input type="range" id="av-soh" min="30" max="100" value="${AV.soh}">
+      <label for="av-soh" class="lbl">Saúde (SoH): <b id="av-sohv"></b>%</label><input type="range" id="av-soh" min="30" max="100" step="${Number.isInteger(AV.soh) ? 1 : 0.1}" value="${AV.soh}"><p class="lbl" id="av-soho" style="margin:0"></p>
       <label for="av-idade" class="lbl">Idade da bateria (anos)</label><input type="number" id="av-idade" min="0" max="20" value="${AV.idade}">
       <label for="av-ciclos" class="lbl">Ciclos de carga equivalentes</label><input type="number" id="av-ciclos" min="0" max="5000" step="50" value="${AV.ciclos}">
       <label for="av-exc" class="lbl">Excursões térmicas acima de 50 °C: <b id="av-excv"></b></label><input type="range" id="av-exc" min="0" max="8" value="${AV.exc}">
@@ -1188,6 +1216,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <div class="box"><h3>Saída do carro</h3><label for="av-ano" class="lbl">Ano em que a bateria sai do carro</label>
       <select id="av-ano" style="width:100%">${Array.from({ length: 13 }, (_, i) => 2028 + i).map(y => `<option ${y === AV.retirada ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
       <div id="av-live"></div><button class="btn" id="av-ver">Ver o resultado completo</button>`;
+    $('av-arq').onclick = () => $('av-arqi').click(); $('av-arqi').onchange = e => { const f = e.target.files[0]; if (f) avAbrir(f); };
     const lig = (id, k, f) => { const e = $(id), h = () => { AV[k] = f(e); avSync(); }; e.oninput = h; e.onchange = h; };
     lig('av-modelo', 'modelo', e => e.value); lig('av-quim', 'quim', e => e.value); lig('av-kwh', 'kwh', e => Math.min(150, Math.max(10, +e.value || 50)));
     lig('av-soh', 'soh', e => +e.value); lig('av-idade', 'idade', e => Math.max(0, +e.value || 0)); lig('av-ciclos', 'ciclos', e => Math.max(0, +e.value || 0)); lig('av-exc', 'exc', e => +e.value);
@@ -1198,8 +1227,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   }
   function avResultado() {
     const a = avCalc(), m = avModelo(), sv = a.destino === 'SEGUNDA_VIDA', ok = a.destino !== 'RECICLAGEM', r = a.reciclagem, e = a.escolhido;
-    let h = `<div class="box"><span class="lbl">${m.marca} ${m.modelo} · ${m.quimica} · ${fmt(m.kwh, 1)} kWh · saúde ${AV.soh}%</span>
-      <h3 style="font-size:20px;margin-top:4px;color:var(--${ok ? 'ok' : 'warn'})">${ROT_ROTA[a.destino]}${sv ? ': ' + J.PERFIS[a.perfil].curto : ''}</h3><p style="margin:0;font-size:14px">${avFrase(a)}</p></div>`;
+    let h = `<div class="box"><span class="lbl">${m.marca} ${m.modelo} · ${m.quimica} · ${fmt(m.kwh, 1)} kWh · saúde ${fmt(AV.soh)}%</span>
+      <h3 style="font-size:20px;margin-top:4px;color:var(--${ok ? 'ok' : 'warn'})">${ROT_ROTA[a.destino]}${sv ? ': ' + J.PERFIS[a.perfil].curto : ''}</h3><p style="margin:0;font-size:14px">${avFrase(a)}</p>${avOrigem() ? `<p class="lbl" style="margin:8px 0 0">${avOrigem()}</p>` : ''}</div>`;
     if (a.rota === 'SEGUNDA_VIDA') {
       h += `<div class="box"><h3>Usos possíveis</h3><table><tr><th>Uso</th><th class="n">Vida</th><th class="n">Líquido</th><th>BMS</th></tr>${a.perfis.map(p => `<tr ${p.id === a.perfil ? 'style="background:var(--ok-bg)"' : ''}><td>${J.PERFIS[p.id].curto}${p.viab.passaNoTeto ? '' : ' ✖'}</td><td class="n">${fmt(p.viab.vida.anos)} a</td><td class="n">${brl(p.bal.liquido)}</td><td>${p.bms.veredito === 'ORIGINAL' ? 'Original serve' : 'Trocar'}</td></tr>`).join('')}</table>
         <p class="lbl" style="margin:8px 0 0">✖ = custo acima do teto de ${J.PARAMS.teto_custo_pct}% de um sistema novo. BMS: ${a.perfis[0].bms.motivo}.</p></div>`;
@@ -1220,7 +1249,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     if (tok !== passTok || AV.tela !== 'passaporte') return;
     $('av-body').innerHTML = `<div class="box"><h3>Passaporte</h3><pre class="json" id="av-json" tabindex="0" aria-label="Passaporte em JSON" style="font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:none"></pre>
       <button class="btn sec" id="av-vp">Verificar o passaporte</button><div id="av-vr"></div>
-      <p class="lbl" style="margin:8px 0 0">Dispersão de células, carga rápida e laboratório são valores fictícios de demonstração. Certificação não faz parte da demonstração: a norma citada é só referência técnica de desenho. O hash liga o passaporte a este registro inicial.</p></div>`;
+      <p class="lbl" style="margin:8px 0 0">Dispersão de células, carga rápida e laboratório são valores fictícios de demonstração. Certificação não faz parte da demonstração: a norma citada é só referência técnica de desenho. O hash liga o passaporte a este registro inicial.${avOrigem() ? ' ' + avOrigem() : ''}</p></div>`;
     $('av-json').textContent = JSON.stringify(p, null, 2);
     $('av-vp').onclick = async () => { const v = await J.verificarPassaporte(JSON.parse($('av-json').textContent), sha); $('av-vr').innerHTML = `<div class="note ${v.ok ? 'ok' : 'bad'}" role="status">${v.ok ? '✓ Passaporte íntegro: o hash confere com o conteúdo.' : '✖ O conteúdo não confere com o hash.'}</div>`; };
   }

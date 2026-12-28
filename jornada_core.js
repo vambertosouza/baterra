@@ -374,6 +374,32 @@
       co2eEvitadoKg: escolhido ? Math.round(escolhido.viab.kwhUtil * E.fatorFabricacao) : 0 };
   }
 
+  // ---- Arquivo do Histórico de Bateria (formato `historico-bateria`, versão 1) ----
+  // O arquivo vem de fora: só passa o que tem tipo e faixa esperados, e texto livre perde qualquer sinal de HTML.
+  function lerHistorico(texto) {
+    const erro = m => { throw new Error(m); };
+    const ob = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+    const limpo = v => typeof v === 'string' ? v.replace(/[^\p{L}\p{N} ./-]/gu, '').trim().slice(0, 30) : '';
+    const entre = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null;
+    const dia = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+    let d; try { d = JSON.parse(String(texto).replace(/^\uFEFF/, '')); } catch (e) { erro('Este arquivo não é um arquivo de dados válido.'); }
+    if (!ob(d) || d.formato !== 'historico-bateria') erro('Este arquivo não é do Histórico de Bateria.');
+    if (d.versao !== 1) erro('Esta versão do arquivo ainda não é lida aqui.');
+    const v = ob(d.veiculo) || {}, b = ob(d.bateria) || {}, ev = ob(d.evidencias) || {}, se = ob(d.saude_estimada), re = ob(d.referencia_independente);
+    if (!['LFP', 'NMC'].includes(b.quimica)) erro('O arquivo não informa uma química conhecida (LFP ou NMC).');
+    const kwh = entre(b.capacidade_nominal_kwh, 10, 150); if (kwh == null) erro('O arquivo não informa uma capacidade entre 10 e 150 kWh.');
+    // Sem resultado é sem resultado: a falta de saúde nunca vira um número.
+    let saude = null;
+    if (se || re) {
+      const valor = entre((se || re).percentual, 30, 120); if (valor == null) erro('A saúde informada no arquivo está fora do esperado (30% a 120%).');
+      const p10 = se && entre(se.p10, 0, 150), p90 = se && entre(se.p90, 0, 150);
+      saude = { valor, usada: Math.min(100, valor), fonte: se ? 'estimativa' : 'referencia', faixa: p10 != null && p90 != null && p10 <= p90 ? [p10, p90] : null, data: se ? null : dia(re.data) };
+    }
+    return { codigo: limpo(v.codigo), marca: limpo(v.marca) || 'Marca não informada', modelo: [limpo(v.modelo), limpo(v.versao)].filter(Boolean).join(' ') || 'modelo não informado',
+      ano: Number.isInteger(v.ano_modelo) ? entre(v.ano_modelo, 2010, 2040) : null, geradoEm: dia(d.gerado_em), quimica: b.quimica, kwh, saude,
+      recargas: Number.isInteger(ev.recargas_validas) ? entre(ev.recargas_validas, 0, 1e6) : null, validado: ev.metodo_validado === true };
+  }
+
   // ---- Passaporte de Segunda Vida: o registro do MTR/CDF acrescido de saúde, segurança e histórico térmico ----
   const TIER = { SEGUNDA_VIDA: 'SECOND_LIFE_STATIONARY', REMANUFATURA: 'REMANUFACTURE', RECICLAGEM: 'RECYCLE', MANTER_NO_VEICULO: 'KEEP_IN_VEHICLE' };
   function corpoPassaporte(d) {
@@ -400,5 +426,5 @@
     const { current_event_hash, ...corpo } = p;
     return { ok: current_event_hash === await sha(corpo.prev_event_hash + '|' + canon(corpo)) };
   }
-  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, CREDITO_MAX, ECO_PADRAO, ecoPadrao, CATALOGO, massaDoModelo, compatibilidadeBms, FRAC_BMS_NO_CUSTO, avaliar, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
+  return { ATORES, NOME_ATOR, PASSOS, LACUNA_MAX_DIAS, estadoCiclo, frotaSintetica, indicadores, visivelPara, paginaPublica, MARGEM_ATENCAO, sohIlustrativo, estadoDoApp, anoDoEstado, FONTES_LEITURA, PONTOS, pontos, divergencia, codigoTransferencia, MODELOS, massaEstimada, JANELA_FIM, linhaDoTempo, PERFIS, CREDITO_MAX, ECO_PADRAO, ecoPadrao, CATALOGO, massaDoModelo, compatibilidadeBms, FRAC_BMS_NO_CUSTO, avaliar, lerHistorico, SOH_FIM_SEGUNDA, kwhEstimado, rotear, vidaSegunda, viabilidade, decidir, balanco2034, TIER, passaporte, verificarPassaporte, ELEM, FRAC, EF, PARAMS, r3, triagem, balanco, saldo, emitir, dossie, anexar, verificar, canon };
 });

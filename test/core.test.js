@@ -154,3 +154,31 @@ test('o passaporte não apresenta certificação, equivalência nem laboratório
   assert.doesNotMatch(JSON.stringify(p), /certific|EQUIV|accredit|compliance|ABNT/i);
   assert.match(p.second_life_assessment.referencias_normativas[0], /referência técnica de desenho; atendimento não avaliado/);
 });
+
+const HIST = { formato: 'historico-bateria', versao: 1, gerado_em: '2026-12-28T15:03:21.206Z', veiculo: { codigo: 'C01', marca: 'BYD', modelo: 'Dolphin Mini', versao: 'GS', ano_modelo: 2025 },
+  bateria: { quimica: 'LFP', capacidade_nominal_kwh: 38.88 }, saude_estimada: { percentual: 96.8, p10: 95.4, p90: 97.5, capacidade_kwh: 37.65 }, tendencia: null,
+  referencia_independente: { data: '2026-12-05', capacidade_kwh: 37.93, percentual: 97.6 }, evidencias: { recargas_validas: 21, metodo_validado: false } };
+const ler = m => J.lerHistorico(JSON.stringify({ ...HIST, ...m }));
+
+test('histórico de bateria: lê o arquivo e alimenta a avaliação', () => {
+  const q = ler({});
+  assert.deepEqual([q.codigo, q.marca, q.modelo, q.ano, q.kwh, q.recargas, q.validado, q.geradoEm], ['C01', 'BYD', 'Dolphin Mini GS', 2025, 38.88, 21, false, '2026-12-28']);
+  assert.deepEqual(q.saude, { valor: 96.8, usada: 96.8, fonte: 'estimativa', faixa: [95.4, 97.5], data: null });
+  assert.equal(J.avaliar({ quimica: q.quimica, kwh: q.kwh, soh: q.saude.usada, retirada: 2033 }).destino, 'MANTER_NO_VEICULO');
+});
+
+test('histórico de bateria: sem resultado não inventa saúde; acima de 100% o cálculo usa 100%', () => {
+  assert.equal(ler({ saude_estimada: null, referencia_independente: null }).saude, null);
+  assert.deepEqual(ler({ saude_estimada: null }).saude, { valor: 97.6, usada: 97.6, fonte: 'referencia', faixa: null, data: '2026-12-05' });
+  const s = ler({ saude_estimada: { percentual: 101.2 } }).saude; assert.equal(s.valor, 101.2); assert.equal(s.usada, 100);
+});
+
+test('histórico de bateria: recusa arquivo estranho e tira HTML dos textos', () => {
+  for (const t of ['', 'x', 'null', '[]', '{}', '"a"']) assert.throws(() => J.lerHistorico(t), /arquivo/);
+  assert.throws(() => ler({ versao: 2 }), /versão/); assert.throws(() => ler({ bateria: null }), /química/);
+  assert.throws(() => ler({ bateria: { quimica: 'LFP', capacidade_nominal_kwh: '38' } }), /capacidade/);
+  for (const percentual of [null, '96', 0, 500]) assert.throws(() => ler({ saude_estimada: { percentual } }), /fora do esperado/);
+  const q = ler({ veiculo: { codigo: '<img src=x onerror=alert(1)>', marca: '"><script>', modelo: { a: 1 }, versao: '&lt;', ano_modelo: '2025' }, gerado_em: '<b>', evidencias: { recargas_validas: '<i>' } });
+  assert.doesNotMatch(JSON.stringify([q.codigo, q.marca, q.modelo]).replace(/^\[|\]$/g, ''), /[<>&=()]/);
+  assert.deepEqual([q.ano, q.geradoEm, q.recargas], [null, null, null]);
+});
