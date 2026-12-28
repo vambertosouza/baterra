@@ -294,7 +294,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
   </div>
 </div>
-<script src="jornada_core.js?v=historico-1"></script>
+<script src="jornada_core.js?v=folego-1"></script>
 <script src="avaliacao_core.js?v=1"></script>
 <script>
 (function () {
@@ -1130,7 +1130,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Entender', k: 'dentro', box: 'intro', sec: 'dentro', label: 'Por dentro da bateria', title: 'Como é uma bateria por dentro', icon: 'cell', kw: 'células bms refrigeração carcaça lfp nmc lítio níquel cobalto manganês grafite modelo' },
     { g: 'Entender', k: 'b2b', box: 'intro', sec: 'b2b', label: 'Casos de uso', title: 'Onde a segunda vida resolve um problema de rede', icon: 'spark', kw: 'b2b frotistas ônibus vans usina solar geração distribuída agronegócio hospital supermercado data center diesel backup integrador bess reciclador marketplace curva do pato curtailment peak shaving atrás do medidor colocalizado autônomo' },
     { g: 'Entender', k: 'regulacao', box: 'intro', sec: 'regulacao', label: 'Leilões e regulação', title: 'Leilões de baterias, regulação e o marco de 2034', icon: 'check', kw: 'lrcap leilão reserva de capacidade aneel lei 15269 lei 15506 bndes conteúdo nacional tusd tust crédito fiscal mineração urbana 2034 minerais críticos' },
-    { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'arquivo importar histórico de bateria avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
+    { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'fôlego arquivo importar histórico de bateria avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
     { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
     { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
     { g: 'Simular', k: 'ciclo', box: 'ciclo', label: 'Ciclo fechado', title: 'Ciclo fechado', lead: 'O livro de custódia (quem entregou, quem aceitou, onde a bateria está) e o Passaporte de Segunda Vida.', icon: 'loop', kw: 'passaporte segunda vida telemetria laudo inspeção json mtr cdf custódia frota regulador auditor qr página pública lacuna papéis' },
@@ -1143,8 +1143,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   const AV = { modelo: 'byd-dolphin', quim: 'LFP', kwh: 50, soh: 72, idade: 8, ciclos: 1200, exc: 0, dano: false, falha: false, termico: true, bms: 'OK', aberto: true, retirada: 2033, tela: 'dados', arq: null, arqErro: '' };
   const MOTIVO_AV = Object.assign({}, MOTIVO, { INCENTIVO_MAIOR_QUE_O_REUSO: 'o crédito hipotético selecionado favorece a reciclagem direta neste cenário', REUSO_NAO_COMPENSA: 'o reuso não paga o custo de readequar a bateria' });
   const BMS_TXT = { OK: 'Lê cada célula, sem alarmes', PARCIAL: 'Lê só por módulo ou tem alarmes antigos', FALHA: 'Não responde ou tem alarme ativo' };
-  // Carro lido do arquivo do Histórico de Bateria; os textos já chegam limpos de J.lerHistorico.
-  const avModelo = () => AV.modelo === 'arquivo' ? { id: 'arquivo', marca: AV.arq.marca, modelo: AV.arq.modelo, quimica: AV.arq.quimica, kwh: AV.arq.kwh, fonte: 'arquivo do Histórico de Bateria' } : AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
+  // Carro lido do arquivo do Fôlego; os textos já chegam limpos de J.lerHistorico.
+  const avModelo = () => AV.modelo === 'arquivo' ? { id: 'arquivo', marca: AV.arq.marca, modelo: AV.arq.modelo, quimica: AV.arq.quimica, kwh: AV.arq.kwh, fonte: 'arquivo do Fôlego' } : AV.modelo === 'outro' ? { id: 'outro', marca: 'Outro', modelo: 'informado por você', quimica: AV.quim, kwh: AV.kwh, fonte: 'valores digitados por você' } : J.CATALOGO.find(m => m.id === AV.modelo);
   function avCalc() {
     const m = avModelo();
     return J.avaliar({ quimica: m.quimica, kwh: m.kwh, massa: m.id === 'outro' || m.id === 'arquivo' ? undefined : J.massaDoModelo(m), soh: AV.soh, retirada: AV.retirada, danoEstrutural: AV.dano, excursoesTermicas: AV.exc,
@@ -1170,7 +1170,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   async function avAbrir(f) {
     AV.arqErro = '';
     try {
-      if (f.size > 100000) throw new Error('O arquivo é grande demais para ser do Histórico de Bateria.');
+      if (f.size > 100000) throw new Error('O arquivo é grande demais para ser do Fôlego.');
       const q = J.lerHistorico(await f.text()); AV.arq = q; AV.modelo = 'arquivo';
       AV.soh = q.saude ? q.saude.usada : 72; // sem resultado, volta ao exemplo: nunca herda a saúde de outro carro
       if (q.ano && q.geradoEm) AV.idade = Math.max(0, +q.geradoEm.slice(0, 4) - q.ano);
@@ -1179,7 +1179,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   }
   function avCaixaArquivo() {
     const q = AV.arq;
-    return `<div class="box"><h3>Tem um arquivo de dados?</h3><p class="lbl" id="av-arqd" style="margin:0">Abra o arquivo baixado no Histórico de Bateria. Ele é lido só neste aparelho e não é enviado a ninguém.</p>
+    return `<div class="box"><h3>Tem um arquivo de dados?</h3><p class="lbl" id="av-arqd" style="margin:0">Abra o arquivo baixado no Fôlego. Ele é lido só neste aparelho e não é enviado a ninguém.</p>
       <button class="btn sec" id="av-arq" aria-describedby="av-arqd">${q ? 'Abrir outro arquivo' : 'Abrir arquivo de dados'}</button><input type="file" id="av-arqi" accept=".json,application/json" hidden>
       <div role="status">${AV.arqErro ? `<div class="note bad">${AV.arqErro}</div>` : ''}${q ? `<div class="note ok"><b>${q.codigo ? q.codigo + ' · ' : ''}${q.marca} ${q.modelo}${q.ano ? ' ' + q.ano : ''}</b><br>Arquivo${q.geradoEm ? ' de ' + avDia(q.geradoEm) : ''}${q.recargas != null ? ', com ' + fmt(q.recargas) + (q.recargas === 1 ? ' recarga válida' : ' recargas válidas') : ''}.</div>
       <p class="lbl" style="margin:8px 0 0">O arquivo não traz ciclos, histórico térmico, danos, BMS nem ano de saída. Confira esses campos abaixo: eles começam com valores de exemplo.</p>` : ''}</div></div>`;
