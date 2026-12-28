@@ -374,7 +374,7 @@
       co2eEvitadoKg: escolhido ? Math.round(escolhido.viab.kwhUtil * E.fatorFabricacao) : 0 };
   }
 
-  // ---- Arquivo do Histórico de Bateria (formato `historico-bateria`, versão 1) ----
+  // ---- Arquivo do Mobati (formato `historico-bateria`, versão 1) ----
   // O arquivo vem de fora: só passa o que tem tipo e faixa esperados, e texto livre perde qualquer sinal de HTML.
   function lerHistorico(texto) {
     const erro = m => { throw new Error(m); };
@@ -383,7 +383,7 @@
     const entre = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null;
     const dia = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
     let d; try { d = JSON.parse(String(texto).replace(/^\uFEFF/, '')); } catch (e) { erro('Este arquivo não é um arquivo de dados válido.'); }
-    if (!ob(d) || d.formato !== 'historico-bateria') erro('Este arquivo não é do Histórico de Bateria.');
+    if (!ob(d) || d.formato !== 'historico-bateria') erro('Este arquivo não é do Mobati.');
     if (d.versao !== 1) erro('Esta versão do arquivo ainda não é lida aqui.');
     const v = ob(d.veiculo) || {}, b = ob(d.bateria) || {}, ev = ob(d.evidencias) || {}, se = ob(d.saude_estimada), re = ob(d.referencia_independente);
     if (!['LFP', 'NMC'].includes(b.quimica)) erro('O arquivo não informa uma química conhecida (LFP ou NMC).');
