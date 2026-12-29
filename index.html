@@ -199,6 +199,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
 .stats b { display:block; font:500 40px/1.1 Sora,system-ui,sans-serif; margin-top:4px; } .stats b small { font:400 14px system-ui,sans-serif; color:var(--ink2); margin-left:8px; }
 .nextrow { display:flex; justify-content:flex-end; margin-top:18px; } .nextrow .btn.sec { margin:0; }
 #tecnico .card { overflow-x:auto; }
+.tag.NEUTRO { background:var(--line); color:var(--ink); }
+.normas { list-style:none; margin:14px 0 0; padding:0; } .normas li { border-top:1px solid var(--line); padding:16px 0; scroll-margin-top:80px; } .normas h2 { margin:4px 0 0; font-size:18px; } .normas p { margin:6px 0 0; max-width:75ch; font-size:15px; } .normas .lbl, .normas .src { font-size:13px; } .normas .tema { margin-top:0; color:var(--ink2); } .normas li.flash { background:var(--accent-bg); }
 #glossario dt:first-child { margin-top:0; } #glossario dt.flash { background:var(--accent-bg); border-radius:6px; padding:2px 8px; }
 
 /* ---------- Busca (Ctrl K) ---------- */
@@ -251,6 +253,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <div id="p-head"></div>
       <div id="p-inicio" class="hide"></div>
       <div id="intro" class="hide"></div>
+      <div id="leis" class="hide"></div>
       <div id="simples" class="hide">
         <ol class="steps" id="steps"></ol>
         <div class="card" id="stage"></div>
@@ -296,6 +299,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
 </div>
 <script src="jornada_core.js?v=mobati-1"></script>
 <script src="avaliacao_core.js?v=1"></script>
+<script src="normas.js?v=1"></script>
 <script>
 (function () {
   const J = window.Jornada;
@@ -703,7 +707,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <p class="src">Fontes: vídeo “Por que precisamos de baterias?”, de Átila Iamarino (curva do pato, <i>curtailment</i>, resposta rápida da bateria e segunda vida); quadro de casos do plano do projeto. Os segmentos são hipóteses de mercado, não clientes nem pilotos existentes.</p>
     </section>
     <section class="card" data-sec="regulacao">
-    <p class="sub">Para ninguém prometer o que a lei não diz, vale separar quatro coisas: o <b>leilão de baterias novas</b>, a <b>regulação do armazenamento</b>, o <b>incentivo à mineração urbana</b> e a <b>reciclagem de veículos no Programa Mover</b>. A segunda vida toca cada uma de um jeito diferente. Situação consultada em dezembro de 2026; isto não é parecer jurídico.</p>
+    <p class="sub">Para ninguém prometer o que a lei não diz, vale separar quatro coisas: o <b>leilão de baterias novas</b>, a <b>regulação do armazenamento</b>, o <b>incentivo à mineração urbana</b> e a <b>reciclagem de veículos no Programa Mover</b>. A segunda vida toca cada uma de um jeito diferente. Situação consultada em dezembro de 2026; isto não é parecer jurídico. A lista completa, com datas, está em <a href="#/leis">Leis e decretos</a>.</p>
     <div class="grid">
       <div class="bat seg"><h3>⚡ Leilão de reserva de capacidade (LRCAP)</h3>
         <p><b>Resultados de 2 e 4 de dezembro de 2026:</b> os dois leilões selecionaram cerca de <b>3 GW de potência disponível</b> de sistemas novos. Armazenamento Nacional: 2.172,57 MW em 69 projetos. Armazenamento: 824,24 MW em 24 projetos. Os vencedores do produto nacional ainda passam pela habilitação do proponente, segundo a ANEEL.</p>
@@ -1135,6 +1139,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     { g: 'Entender', k: 'dentro', box: 'intro', sec: 'dentro', label: 'Por dentro da bateria', title: 'Como é uma bateria por dentro', icon: 'cell', kw: 'células bms refrigeração carcaça lfp nmc lítio níquel cobalto manganês grafite modelo' },
     { g: 'Entender', k: 'b2b', box: 'intro', sec: 'b2b', label: 'Casos de uso', title: 'Onde a segunda vida resolve um problema de rede', icon: 'spark', kw: 'b2b frotistas ônibus vans usina solar geração distribuída agronegócio hospital supermercado data center diesel backup integrador bess reciclador marketplace curva do pato curtailment peak shaving atrás do medidor colocalizado autônomo' },
     { g: 'Entender', k: 'regulacao', box: 'intro', sec: 'regulacao', label: 'Leilões e regulação', title: 'Leilões de baterias, regulação e o marco de 2034', icon: 'check', kw: 'lrcap leilão reserva de capacidade aneel lei 15269 lei 15506 bndes conteúdo nacional tusd tust crédito fiscal mineração urbana 2034 minerais críticos mover mdic portaria 325 urv reciclagem veicular desmontadora fim de vida' },
+    { g: 'Entender', k: 'leis', box: 'leis', label: 'Leis e decretos', title: 'Leis e decretos: o que mudou', lead: 'As normas que o projeto acompanha, da mais recente para a mais antiga, com o link oficial e o que cada uma muda para o Baterra.', icon: 'book', kw: 'lei decreto portaria resolução norma atualização legislação diário oficial projeto de lei senado câmara' },
     { g: 'Simular', k: 'avaliar', box: 'avaliar', label: 'Avaliar uma bateria', title: 'Avaliar uma bateria', lead: 'Escolha o carro, informe a saúde da bateria e veja para onde ela deve ir.', icon: 'cell', kw: 'mobati arquivo importar histórico de bateria avaliador celular modelo carro byd geely gwm chevrolet volvo catálogo bms saúde soh destino segunda vida reciclagem logística reversa remanufatura passaporte' },
     { g: 'Simular', k: 'simulacao', box: 'simples', label: 'Simulação', title: 'Simulação', lead: 'Acompanhe três baterias do carro até a reciclagem, em seis passos.', icon: 'play', kw: 'passos carbono certificado dossiê balanço mtr cdf destino limite' },
     { g: 'Simular', k: 'app', box: 'app', label: 'App do dono', title: 'App do dono', lead: 'Veja como o proprietário acompanha a saúde da bateria no celular.', icon: 'phone', kw: 'celular proprietário pontos leitura venda diagnóstico coleta montadora dongle' },
@@ -1278,7 +1283,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     document.querySelectorAll('#av-nav button').forEach(b => b.onclick = () => { AV.tela = b.dataset.t; avTela(); });
     avTela();
   }
-  const BOXES = ['p-inicio', 'intro', 'simples', 'avaliar', 'app', 'ciclo', 'registro', 'tecnico', 'glossario'];
+  const BOXES = ['p-inicio', 'intro', 'leis', 'simples', 'avaliar', 'app', 'ciclo', 'registro', 'tecnico', 'glossario'];
   const pageOf = k => PAGES.find(p => p.k === k) || PAGES[0];
   const fromHash = () => location.hash.replace(/^#\/?/, '');
   const go = k => { if (fromHash() === k) mostrar(k); else location.hash = '#/' + k; };
@@ -1335,6 +1340,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <button class="sum" data-go="ciclo"><span class="t">${ic('check', 16)} Custódia e auditoria <span class="chev">${ic('chev', 16)}</span></span><b>Passaporte</b><span class="d">livro encadeado, acesso por papel e página pública por QR.</span></button>
       <button class="sum" data-go="b2b"><span class="t">${ic('spark', 16)} Mercado <span class="chev">${ic('chev', 16)}</span></span><b>Casos de uso</b><span class="d">frotas, usinas solares, comércio e hospitais, integradores e recicladores.</span></button>
       <button class="sum" data-go="regulacao"><span class="t">${ic('info', 16)} Regulação <span class="chev">${ic('chev', 16)}</span></span><b>Leilões e leis</b><span class="d">LRCAP, armazenamento e mineração urbana, sem prometer o que a lei não diz.</span></button>
+      <button class="sum" data-go="leis"><span class="t">${ic('book', 16)} Atualizações <span class="chev">${ic('chev', 16)}</span></span><b>Leis e decretos</b><span class="d">o que mudou, quando, com o link oficial e o que cada norma muda para o Baterra.</span></button>
     </div>
     <h2 class="sec-h" id="convite">Para investidores e parceiros</h2>
     <div class="card"><p class="sub">O próximo passo é validar a custódia e o passaporte em uma cadeia real, da saída do veículo ao reuso ou à reciclagem. Procuramos quem queira desenvolver esse piloto conosco:</p>
@@ -1357,6 +1363,22 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   }
 
+  // ---------- Leis e decretos (dados em normas.js) ----------
+  let filtroLeis = '';
+  function leis() {
+    const el = $('leis'), dia = s => s.split('-').reverse().join('/'), link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+    const filtros = [['', 'Todas']].concat(Object.entries(Normas.TIPOS)), cls = { BATERIAS: 'OK', TRAMITACAO: 'ALERTA', CONTEXTO: 'NEUTRO' };
+    el.innerHTML = `<div class="card">
+      <div class="chips" role="group" aria-label="Filtrar as normas">${filtros.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === filtroLeis}">${t} (${Normas.contar(k)})</button>`).join('')}</div>
+      <ol class="normas">${Normas.listar(filtroLeis).map(n => `<li id="n-${n.id}">
+        <p class="lbl">${n.rotuloData || 'Publicada em'} <time datetime="${n.data}">${dia(n.data)}</time><span class="tag ${cls[n.tipo]}">${Normas.TIPOS[n.tipo]}</span></p>
+        <h2>${n.nome}</h2><p class="tema">${n.tema}</p>
+        <p><b>O que diz:</b> ${n.diz}</p><p><b>Para o Baterra:</b> ${n.baterra}</p>
+        <p class="src">${link(n.url, 'Fonte oficial')}${n.extra ? ' · ' + link(n.extra[1], n.extra[0]) : ''}${n.ver ? ` · <a href="#/${n.ver}">Ver em ${pageOf(n.ver).label}</a>` : ''} · ${n.resumo ? 'Lida por resumo em' : 'Conferida em'} ${dia(n.conferido)}</p></li>`).join('')}</ol>
+      <p class="src">Lista mantida à mão, com a última conferência em ${dia(Normas.ultimaConferencia())}. Ela não cobre toda a legislação do setor e não é parecer jurídico. “Só contexto” reúne normas que o projeto analisou e que não se aplicam ao Baterra.</p></div>`;
+    el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtroLeis = b.dataset.f; leis(); el.querySelector(`[data-f="${filtroLeis}"]`).focus(); });
+  }
+
   function mostrar(k) {
     const p = pageOf(k); aba = p.k;
     BOXES.forEach(b => $(b).classList.toggle('hide', b !== p.box));
@@ -1365,7 +1387,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       introducao();
       $('intro').querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('hide', x.dataset.sec !== p.sec));
     }
-    if (p.k === 'inicio') inicio(); else if (p.k === 'avaliar') avaliador(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'registro') registro(); else if (p.k === 'tecnico') tecnico();
+    if (p.k === 'inicio') inicio(); else if (p.k === 'leis') leis(); else if (p.k === 'avaliar') avaliador(); else if (p.k === 'simulacao') stage(); else if (p.k === 'app') app(); else if (p.k === 'ciclo') ciclo(); else if (p.k === 'registro') registro(); else if (p.k === 'tecnico') tecnico();
     document.querySelectorAll('#nav .ni').forEach(a => { if (a.dataset.k === p.k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = p.k === 'inicio' ? 'Baterra: custódia e rastreabilidade de baterias' : p.title + ' · Baterra';
     const nx = PAGES[PAGES.indexOf(p) + 1];
@@ -1387,7 +1409,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   function palEntradas() {
     const paginas = PAGES.map(p => ({ t: p.label, s: p.g || 'Painel', k: p.k, i: p.icon, q: norm(p.label + ' ' + p.title + ' ' + (p.kw || '')) }));
     const termos = [...document.querySelectorAll('#glossario dt')].map(dt => ({ t: dt.textContent, s: 'Glossário', k: 'glossario', i: 'book', id: dt.id, q: norm(dt.textContent + ' ' + dt.nextElementSibling.textContent) }));
-    return paginas.concat(termos);
+    const normas = Normas.LISTA.map(n => ({ t: n.nome, s: 'Leis e decretos', k: 'leis', i: 'book', id: 'n-' + n.id, q: norm(n.nome + ' ' + n.nome.replace(/\./g, '') + ' ' + n.tema) }));
+    return paginas.concat(termos, normas);
   }
   function palDesenhar() {
     const toks = norm($('pal-q').value.trim()).split(/\s+/).filter(Boolean), todas = palEntradas();
@@ -1400,7 +1423,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   }
   function palAbrir() { palFoco = document.activeElement; $('pal').classList.remove('hide'); $('pal-q').value = ''; palIdx = 0; palDesenhar(); $('pal-q').focus(); }
   function palFechar() { $('pal').classList.add('hide'); if (palFoco && palFoco.focus) palFoco.focus(); }
-  function palEscolher(e) { if (!e) return; palFechar(); menu(false); if (e.id) pend = e.id; go(e.k); }
+  function palEscolher(e) { if (!e) return; palFechar(); menu(false); if (e.id) { pend = e.id; if (e.k === 'leis') filtroLeis = ''; } go(e.k); }
   $('open-pal').innerHTML = ic('search', 16) + '<span>Buscar</span><kbd>' + (MAC ? '⌘ K' : 'Ctrl K') + '</kbd>';
   $('open-pal2').innerHTML = ic('search', 18); $('menu').innerHTML = ic('menu', 18); $('pal-ic').innerHTML = ic('search', 18);
   $('open-pal').onclick = palAbrir; $('open-pal2').onclick = palAbrir;

@@ -25,6 +25,10 @@ A página `#/avaliar` simula um app de celular: escolha o modelo do carro (catá
 
 A página também abre o arquivo de dados do **Mobati** (formato `historico-bateria`, versão 1), um produto independente. `lerHistorico`, em `jornada_core.js`, confere os campos e preenche carro, capacidade, idade e saúde; o resto continua informado na tela. O arquivo é lido no navegador e não é enviado. Quando ele não traz saúde, a página diz isso e não inventa um valor.
 
+## Leis e decretos
+
+A página `#/leis` lista as normas que o projeto acompanha, com data, link oficial, o que cada uma diz e o que muda para o Baterra. Os dados ficam em `normas.js`; para incluir uma norma, some um item à lista e suba o `?v=` do script em `index.html`. O tipo separa o que se relaciona a baterias, o que ainda tramita e o que é só contexto. Use `resumo: true` quando o texto oficial não tiver sido lido por inteiro.
+
 ## Registro de avaliação pós-primeira vida (protótipo)
 
 A página `#/registro` é um cadastro documental simulado, com três baterias fictícias: conclusão da avaliação, rota proposta, aceite do próximo operador e execução comprovada são registros separados, sobre a mesma cadeia de custódia. A lógica está em `avaliacao_core.js`. Não avalia a bateria, não atesta segurança e não é certificação.
