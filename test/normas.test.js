@@ -1,7 +1,7 @@
 // Página "Leis e decretos": confere o cadastro de normas (node --test).
 const test = require('node:test'), assert = require('node:assert/strict');
 const N = require('../normas.js');
-const OFICIAIS = ['www.in.gov.br', 'www.planalto.gov.br', 'www.gov.br', 'www25.senado.leg.br', 'www12.senado.leg.br'];
+const OFICIAIS = ['www.in.gov.br', 'www.planalto.gov.br', 'www.gov.br', 'www25.senado.leg.br', 'www12.senado.leg.br', 'www.camara.leg.br'];
 const dataValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 
 test('toda norma tem os campos, datas válidas e link oficial', () => {
