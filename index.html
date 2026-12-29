@@ -277,7 +277,8 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <dt id="g-10">BESS</dt><dd>Sistema de armazenamento de energia em baterias, com as baterias, o BMS e o inversor que liga tudo à rede ou à instalação.</dd>
       <dt id="g-11">Atrás do medidor</dt><dd>Bateria instalada no local do consumidor, depois do medidor de energia. Serve a ele mesmo (conta de ponta, backup), sem vender energia à rede.</dd>
       <dt id="g-12">Peak shaving</dt><dd>“Cortar o pico”: usar a bateria nas horas de ponta, quando a energia e a demanda contratada saem mais caras.</dd>
-      <dt id="g-13">Remanufatura</dt><dd>Recondicionar uma bateria ainda muito saudável, trocando módulos ou o sistema de gestão com problema, para voltar ao mercado de reposição.</dd>
+      <dt id="g-13">Remanufatura</dt><dd>Recondicionar uma bateria ainda muito saudável, trocando módulos ou o sistema de gestão com problema, para voltar ao mercado de reposição. No Projeto de Lei 1.874/2022, que aguarda sanção, o termo vale só para o serviço feito pelo fabricante original, por empresa do mesmo grupo ou autorizada por ele.</dd>
+      <dt id="g-16">Recondicionamento</dt><dd>No mesmo projeto, processo industrial que qualquer empresa pode fazer. O produto é desvinculado do fabricante original e precisa funcionar conforme a norma técnica. Na simulação, a rota “Remanufatura” cobre os dois casos.</dd>
       <dt id="g-14">Passaporte de Segunda Vida</dt><dd>Registro que acompanha a bateria com química, capacidade útil, histórico térmico, laudo de inspeção, uso recomendado e destino final. Vai além do manifesto, que só traz o peso.</dd>
       <dt id="g-15">LRCAP</dt><dd>Leilão de Reserva de Capacidade na forma de Potência. Os de 2026 contratam sistemas novos de baterias por 15 anos, pela potência que ficam disponíveis, e não pela energia vendida.</dd>
     </dl></div></div>
@@ -299,7 +300,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
 </div>
 <script src="jornada_core.js?v=mobati-1"></script>
 <script src="avaliacao_core.js?v=1"></script>
-<script src="normas.js?v=1"></script>
+<script src="normas.js?v=2"></script>
 <script>
 (function () {
   const J = window.Jornada;
@@ -364,7 +365,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
       <label class="lbl" for="lim">Saúde mínima para segunda vida: <b id="limv">${S.params.soh_min_segunda_vida}%</b></label>
       <input type="range" id="lim" min="30" max="84" value="${S.params.soh_min_segunda_vida}" ${cur() ? '' : 'disabled'}>
       <div class="lbl" style="margin-top:10px">Uso previsto na segunda vida (muda a duração e o retorno)</div>${perfilChips('s', cur())}
-      <div class="cols3" style="margin-top:12px"><div class="col"><h3>🔧 Remanufatura</h3><p>Quase nova: é recondicionada e volta ao mercado.</p><div id="c-rm"></div></div>
+      <div class="cols3" style="margin-top:12px"><div class="col"><h3>🔧 Remanufatura</h3><p>Quase nova: é recondicionada e volta ao mercado. Se não for pelo fabricante ou autorizada, o nome pode ser recondicionamento.</p><div id="c-rm"></div></div>
       <div class="col"><h3>♻️ Segunda vida</h3><p>Guarda energia solar, alivia a conta de ponta ou serve de reserva.</p><div id="c-sv"></div></div>
       <div class="col"><h3>🏭 Reciclagem</h3><p>Já não rende: vira matéria-prima de novas baterias.</p><div id="c-rc"></div></div></div><div id="aviso"></div>${nav('Confirmar destinos')}`;
       const live = () => { $('limv').textContent = S.params.soh_min_segunda_vida + '%';
@@ -673,7 +674,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
     <input type="number" id="i-credito" min="0" max="20" step="any" value="${ECO.pctCredito * 100}" aria-describedby="i-credito-nota">
     <p class="lbl" id="i-credito-nota">0% é o cenário-base. Acima de 0% e até 20%, teste a hipótese de um projeto elegível.</p></div></div><div id="i-reuso"></div>
     <div class="grid" style="margin-top:14px">
-      <div class="bat"><h3>🔧 Remanufatura</h3><div class="m">Saúde a partir de 85% com falha localizada em módulo ou BMS: é recondicionada e volta ao mercado de reposição.</div></div>
+      <div class="bat"><h3>🔧 Remanufatura</h3><div class="m">Saúde a partir de 85% com falha localizada em módulo ou BMS: é recondicionada e volta ao mercado de reposição. O nome depende de quem faz: pelo Projeto de Lei 1.874/2022, que aguarda sanção, só o fabricante ou empresa autorizada por ele remanufatura; as demais recondicionam.</div></div>
       <div class="bat"><h3>♻️ Segunda vida estacionária</h3><div class="m">Saúde entre 65% e 85%, com estabilidade térmica aprovada e reuso abaixo de 60% do custo de um sistema novo: ganha de 3 a 8 anos, conforme o uso.</div></div>
       <div class="bat"><h3>🏭 Reciclagem</h3><div class="m">Saúde abaixo de 65%, dano estrutural ou histórico térmico crítico: é triturada e os metais são recuperados.</div></div>
     </div>
@@ -1163,7 +1164,7 @@ kbd { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid va
   const avFrase = a => {
     const sv = a.destino === 'SEGUNDA_VIDA', e = a.escolhido;
     if (a.destino === 'MANTER_NO_VEICULO') return 'A bateria está saudável e sem falha localizada: o melhor uso ainda é rodar no carro.';
-    if (a.destino === 'REMANUFATURA') return 'Saúde alta com falha localizada: trocar só o módulo ruim devolve a bateria ao carro, sem reciclar.';
+    if (a.destino === 'REMANUFATURA') return 'Saúde alta com falha localizada: trocar só o módulo ruim devolve a bateria ao carro, sem reciclar. Se o serviço não for do fabricante ou de empresa autorizada, o nome pode ser recondicionamento.';
     if (sv) return `Já não serve ao carro, mas guarda energia por cerca de ${fmt(e.viab.vida.anos)} anos em ${J.PERFIS[a.perfil].curto.toLowerCase()}. Valor líquido estimado: ${brl(e.bal.liquido)}.`;
     const t = MOTIVO_AV[a.motivo]; return 'Segue para a reciclagem: ' + t + '.';
   };
